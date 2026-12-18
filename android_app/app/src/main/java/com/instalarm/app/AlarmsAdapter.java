@@ -67,13 +67,25 @@ public class AlarmsAdapter extends RecyclerView.Adapter<AlarmsAdapter.AlarmViewH
         holder.cardDayFri.setTextColor(isDaily || days.contains("Fri") ? COLOR_ACTIVE_DAY : COLOR_INACTIVE_DAY);
         holder.cardDaySat.setTextColor(isDaily || days.contains("Sat") ? COLOR_ACTIVE_DAY : COLOR_INACTIVE_DAY);
 
-        // Clean mission tags (supports up to 3 chained missions)
+        // Clean mission tags in chain order (supports up to 3 chained missions)
         String task = alarm.getDismissTask() != null ? alarm.getDismissTask() : "";
         java.util.List<String> tagParts = new java.util.ArrayList<>();
-        if (task.contains("coding")) tagParts.add("Code");
-        if (task.contains("reels")) tagParts.add("Reels");
-        if (task.contains("math")) tagParts.add("Math");
-        if (task.contains("shake")) tagParts.add("Shake");
+        if (!task.trim().isEmpty() && !"none".equalsIgnoreCase(task.trim())) {
+            for (String part : task.split("\\|")) {
+                String p = part.trim().toLowerCase(java.util.Locale.US);
+                if (p.startsWith("coding")) {
+                    String n = p.contains("_") ? p.split("_")[1] : "5";
+                    tagParts.add(n + " Code");
+                } else if (p.startsWith("reels")) {
+                    String n = p.contains("_") ? p.split("_")[1] : "10";
+                    tagParts.add(n + " Reels");
+                } else if ("math".equals(p)) {
+                    tagParts.add("Math");
+                } else if ("shake".equals(p)) {
+                    tagParts.add("Shake");
+                }
+            }
+        }
         holder.tvMissionBadgeIcon.setText(tagParts.isEmpty() ? "" : android.text.TextUtils.join(" · ", tagParts));
 
         String label = alarm.getLabel();

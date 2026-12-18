@@ -48,7 +48,23 @@
             android:textSize="@dimen/text_title_lg"
             android:textStyle="bold"
             android:layout_marginTop="6dp"
-            android:layout_marginBottom="12dp" />
+            android:layout_marginBottom="8dp" />
+
+        <TextView
+            android:id="@+id/btnSolveAudioControl"
+            android:layout_width="wrap_content"
+            android:layout_height="34dp"
+            android:layout_marginBottom="8dp"
+            android:background="@drawable/bg_dark_pill"
+            android:gravity="center"
+            android:paddingHorizontal="14dp"
+            android:text="Tap to pause sound (20s)"
+            android:textColor="#38BDF8"
+            android:textSize="@dimen/text_section_header"
+            android:typeface="monospace"
+            android:clickable="true"
+            android:focusable="true"
+            android:visibility="gone" />
 
         <!-- Scrollable Task Container -->
         <ScrollView

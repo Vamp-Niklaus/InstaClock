@@ -87,6 +87,26 @@ public class RingingActivity extends AppCompatActivity implements SensorEventLis
     private View layoutTaskCompleted;
     private boolean isTaskCompleted = false;
 
+    // Pause-while-solving audio timer (keeps alarm quiet for 20s while actively solving MCQ/Math)
+    private TextView btnSolveAudioControl;
+    private static final int QUIET_SOLVE_TIMEOUT_SEC = 20;
+    private int quietSolveRemainingSec = 0;
+    private boolean isQuietSolveActive = false;
+    private final Handler quietSolveHandler = new Handler(Looper.getMainLooper());
+    private final Runnable quietSolveTicker = new Runnable() {
+        @Override
+        public void run() {
+            if (!isQuietSolveActive || isTaskCompleted) return;
+            quietSolveRemainingSec--;
+            if (quietSolveRemainingSec <= 0) {
+                cancelQuietSolveAndUnmute(true);
+            } else {
+                updateSolveAudioPill();
+                quietSolveHandler.postDelayed(this, 1000);
+            }
+        }
+    };
+
     private final Handler clockHandler = new Handler(Looper.getMainLooper());
     private final Runnable clockRunnable = new Runnable() {
         @Override
@@ -126,6 +146,13 @@ public class RingingActivity extends AppCompatActivity implements SensorEventLis
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        if (intent == null) return;
+        long incomingId = intent.getLongExtra("alarm_id", 0);
+        boolean isNextMission = intent.getBooleanExtra("is_next_mission", false);
+        // Ignore foreground notification re-delivery if user is already solving the active mission
+        if (incomingId == alarmId && !isNextMission && !isTaskCompleted) {
+            return;
+        }
         setIntent(intent);
         extractIntentData();
         tvRingingLabel.setText(label);
@@ -197,12 +224,67 @@ public class RingingActivity extends AppCompatActivity implements SensorEventLis
         };
 
         layoutTaskCompleted = findViewById(R.id.layoutTaskCompleted);
+        btnSolveAudioControl = findViewById(R.id.btnSolveAudioControl);
+        if (btnSolveAudioControl != null) {
+            btnSolveAudioControl.setOnClickListener(v -> pauseAlarmWhileSolving());
+        }
+
+        // Any touch inside coding/math area keeps the active-solving silence timer alive
+        View.OnTouchListener solveTouchTrigger = (v, event) -> {
+            if (event.getAction() == android.view.MotionEvent.ACTION_DOWN) {
+                pauseAlarmWhileSolving();
+            }
+            return false;
+        };
+        if (layoutCodingTask != null) layoutCodingTask.setOnTouchListener(solveTouchTrigger);
+        if (layoutMathTask != null) layoutMathTask.setOnTouchListener(solveTouchTrigger);
 
         tvRingingLabel.setText(label);
         btnRingingSnooze.setText("Snooze (" + snoozeDuration + "m)");
 
         btnRingingSnooze.setOnClickListener(v -> onSnoozeClicked());
         btnRingingDismiss.setOnClickListener(v -> onDismissClicked());
+    }
+
+    private void pauseAlarmWhileSolving() {
+        String lower = dismissTask != null ? dismissTask.toLowerCase(Locale.US) : "";
+        if (isTaskCompleted || (!lower.startsWith("coding") && !"math".equals(lower))) {
+            return;
+        }
+        isQuietSolveActive = true;
+        quietSolveRemainingSec = QUIET_SOLVE_TIMEOUT_SEC;
+        AlarmService.muteSoundAndVibration();
+        quietSolveHandler.removeCallbacks(quietSolveTicker);
+        quietSolveHandler.postDelayed(quietSolveTicker, 1000);
+        updateSolveAudioPill();
+    }
+
+    private void cancelQuietSolveAndUnmute(boolean shouldUnmute) {
+        isQuietSolveActive = false;
+        quietSolveRemainingSec = 0;
+        quietSolveHandler.removeCallbacks(quietSolveTicker);
+        if (shouldUnmute) {
+            AlarmService.unmuteSoundAndVibration();
+        }
+        updateSolveAudioPill();
+    }
+
+    private void updateSolveAudioPill() {
+        if (btnSolveAudioControl == null) return;
+        String lower = dismissTask != null ? dismissTask.toLowerCase(Locale.US) : "";
+        boolean supportsQuietSolve = !isTaskCompleted && (lower.startsWith("coding") || "math".equals(lower));
+        if (!supportsQuietSolve) {
+            btnSolveAudioControl.setVisibility(View.GONE);
+            return;
+        }
+        btnSolveAudioControl.setVisibility(View.VISIBLE);
+        if (isQuietSolveActive && quietSolveRemainingSec > 0) {
+            btnSolveAudioControl.setText("Sound muted • " + quietSolveRemainingSec + "s");
+            btnSolveAudioControl.setTextColor(0xFF30D158);
+        } else {
+            btnSolveAudioControl.setText("Tap to mute sound (20s)");
+            btnSolveAudioControl.setTextColor(0xFF38BDF8);
+        }
     }
 
     private void updateClock() {
@@ -235,6 +317,7 @@ public class RingingActivity extends AppCompatActivity implements SensorEventLis
     }
 
     private void setupDismissTask() {
+        cancelQuietSolveAndUnmute(false);
         layoutMathTask.setVisibility(View.GONE);
         layoutShakeTask.setVisibility(View.GONE);
         if (layoutReelsTask != null) layoutReelsTask.setVisibility(View.GONE);
@@ -253,6 +336,7 @@ public class RingingActivity extends AppCompatActivity implements SensorEventLis
             btnRingingDismiss.setEnabled(false);
             btnRingingDismiss.setAlpha(0.4f);
             if (layoutCodingTask != null) layoutCodingTask.setVisibility(View.VISIBLE);
+            updateSolveAudioPill();
 
             int targetCount = 5;
             if (dismissTask.contains("_")) {
@@ -265,6 +349,7 @@ public class RingingActivity extends AppCompatActivity implements SensorEventLis
             isTaskCompleted = false;
             btnRingingDismiss.setEnabled(false);
             btnRingingDismiss.setAlpha(0.4f);
+            updateSolveAudioPill();
             if (layoutReelsTask != null) layoutReelsTask.setVisibility(View.VISIBLE);
             int targetReels = 10;
             if (dismissTask.contains("_")) {
@@ -291,6 +376,7 @@ public class RingingActivity extends AppCompatActivity implements SensorEventLis
             isTaskCompleted = false;
             btnRingingDismiss.setEnabled(false);
             btnRingingDismiss.setAlpha(0.4f);
+            updateSolveAudioPill();
             layoutMathTask.setVisibility(View.VISIBLE);
             generateMathProblems(3);
             setupMathKeypad();
@@ -299,11 +385,13 @@ public class RingingActivity extends AppCompatActivity implements SensorEventLis
             isTaskCompleted = false;
             btnRingingDismiss.setEnabled(false);
             btnRingingDismiss.setAlpha(0.4f);
+            updateSolveAudioPill();
             layoutShakeTask.setVisibility(View.VISIBLE);
             setupShakeSensor();
         } else {
             // No task required
             isTaskCompleted = true;
+            updateSolveAudioPill();
             btnRingingDismiss.setEnabled(true);
             btnRingingDismiss.setAlpha(1.0f);
         }
@@ -398,6 +486,7 @@ public class RingingActivity extends AppCompatActivity implements SensorEventLis
     private void onCodingOptionChosen(int chosenIndex) {
         if (currentCodingQuestion == null || codingAwaitingNext) return;
         codingAwaitingNext = true;
+        pauseAlarmWhileSolving();
 
         int correctIndex = currentCodingQuestion.correctIndex;
         boolean wasCorrect = (chosenIndex == correctIndex);
@@ -452,6 +541,7 @@ public class RingingActivity extends AppCompatActivity implements SensorEventLis
     }
 
     private void advanceCodingQueue() {
+        pauseAlarmWhileSolving();
         displayNextCodingQuestion();
     }
 
@@ -504,6 +594,7 @@ public class RingingActivity extends AppCompatActivity implements SensorEventLis
             Button b = findViewById(id);
             if (b != null) {
                 b.setOnClickListener(v -> {
+                    pauseAlarmWhileSolving();
                     if (mathCurrentInput.length() < 5) {
                         mathCurrentInput += ((Button) v).getText().toString();
                         tvMathInput.setText(mathCurrentInput);
@@ -515,6 +606,7 @@ public class RingingActivity extends AppCompatActivity implements SensorEventLis
         Button btnClear = findViewById(R.id.btnKeyClear);
         if (btnClear != null) {
             btnClear.setOnClickListener(v -> {
+                pauseAlarmWhileSolving();
                 mathCurrentInput = "";
                 tvMathInput.setText("?");
             });
@@ -523,6 +615,7 @@ public class RingingActivity extends AppCompatActivity implements SensorEventLis
         Button btnOk = findViewById(R.id.btnKeyOk);
         if (btnOk != null) {
             btnOk.setOnClickListener(v -> {
+                pauseAlarmWhileSolving();
                 if (mathCurrentInput.isEmpty()) return;
                 try {
                     int answer = Integer.parseInt(mathCurrentInput);
@@ -591,6 +684,7 @@ public class RingingActivity extends AppCompatActivity implements SensorEventLis
 
     private void onTaskFullyCompleted() {
         isTaskCompleted = true;
+        cancelQuietSolveAndUnmute(false);
         layoutMathTask.setVisibility(View.GONE);
         layoutShakeTask.setVisibility(View.GONE);
         if (layoutCodingTask != null) layoutCodingTask.setVisibility(View.GONE);
@@ -603,6 +697,7 @@ public class RingingActivity extends AppCompatActivity implements SensorEventLis
     }
 
     private void onSnoozeClicked() {
+        cancelQuietSolveAndUnmute(false);
         AlarmService.stopAlarm(this);
 
         AlarmDatabase db = AlarmDatabase.getInstance(this);
@@ -623,12 +718,27 @@ public class RingingActivity extends AppCompatActivity implements SensorEventLis
 
         if (remainingTasks != null && !remainingTasks.trim().isEmpty()) {
             String nextChain = remainingTasks.trim();
-            remainingTasks = "";
-            AlarmReceiver.launchNextMission(this, alarmId, label, soundUri, vibrate, snoozeDuration, nextChain);
-            finish();
+            String[] parts = nextChain.split("\\|", 2);
+            dismissTask = parts[0].trim();
+            remainingTasks = parts.length > 1 ? parts[1].trim() : "";
+
+            // Restore alarm sound while transitioning to next mission in-place
+            AlarmService.unmuteSoundAndVibration();
+            if (dismissTask.toLowerCase(Locale.US).startsWith("reels") && AlarmReceiver.isInstagramInstalled(this)) {
+                int targetReels = 10;
+                if (dismissTask.contains("_")) {
+                    try {
+                        targetReels = Integer.parseInt(dismissTask.split("_")[1]);
+                    } catch (Exception ignored) {}
+                }
+                InstalarmAccessibilityService.startReelsMission(
+                        this, targetReels, alarmId, label, soundUri, vibrate, snoozeDuration, remainingTasks, false);
+            }
+            setupDismissTask();
             return;
         }
 
+        cancelQuietSolveAndUnmute(false);
         AlarmService.stopAlarm(this);
 
         AlarmDatabase db = AlarmDatabase.getInstance(this);
@@ -647,9 +757,19 @@ public class RingingActivity extends AppCompatActivity implements SensorEventLis
     }
 
     @Override
+    protected void onStop() {
+        super.onStop();
+        String lower = dismissTask != null ? dismissTask.toLowerCase(Locale.US) : "";
+        if (!isFinishing() && !isTaskCompleted && (lower.startsWith("coding") || "math".equals(lower))) {
+            cancelQuietSolveAndUnmute(true);
+        }
+    }
+
+    @Override
     protected void onDestroy() {
         super.onDestroy();
         clockHandler.removeCallbacksAndMessages(null);
+        quietSolveHandler.removeCallbacksAndMessages(null);
         if (sensorManager != null) {
             sensorManager.unregisterListener(this);
         }

@@ -63,8 +63,7 @@ public class AlarmService extends Service {
                     audioManager.setStreamVolume(AudioManager.STREAM_ALARM, lockedAlarmVolume, 0);
                 }
             }
-            boolean reelsOrMediaActive = InstalarmAccessibilityService.isMissionActive()
-                    || (activeDismissTask != null && activeDismissTask.toLowerCase(java.util.Locale.US).contains("reels"));
+            boolean reelsOrMediaActive = InstalarmAccessibilityService.isMissionActive();
             if (reelsOrMediaActive && lockedMediaVolume > 0) {
                 if (audioManager.isStreamMute(AudioManager.STREAM_MUSIC)) {
                     audioManager.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_UNMUTE, 0);
@@ -182,8 +181,7 @@ public class AlarmService extends Service {
             int minMediaAllowed = (int) Math.ceil(maxMedia * 0.40);
             lockedMediaVolume = Math.max(minMediaAllowed, Math.round(maxMedia * (percent / 100.0f)));
 
-            boolean reelsOrMediaActive = InstalarmAccessibilityService.isMissionActive()
-                    || (activeDismissTask != null && activeDismissTask.toLowerCase(java.util.Locale.US).contains("reels"));
+            boolean reelsOrMediaActive = InstalarmAccessibilityService.isMissionActive();
             if (reelsOrMediaActive) {
                 if (audioManager.isStreamMute(AudioManager.STREAM_MUSIC)) {
                     audioManager.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_UNMUTE, 0);

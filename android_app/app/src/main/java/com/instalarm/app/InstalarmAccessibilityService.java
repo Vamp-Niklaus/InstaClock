@@ -188,7 +188,7 @@ public class InstalarmAccessibilityService extends AccessibilityService {
 
     private final Handler audioMonitorHandler = new Handler(Looper.getMainLooper());
     private long audioStopTimestamp = 0;
-    private long currentSilenceWaitMs = 5000L;
+    private static final long SILENCE_WAIT_MS = 3000L;
     private volatile boolean sInstagramUiMarkedMuted = false;
     private final Runnable audioMonitorRunnable = new Runnable() {
         @Override
@@ -219,48 +219,67 @@ public class InstalarmAccessibilityService extends AccessibilityService {
     }
 
     private void refreshInstagramUiMuteState() {
-        List<AccessibilityWindowInfo> windows = getWindows();
-        if (windows == null) return;
-        for (AccessibilityWindowInfo w : windows) {
-            if (w == null) continue;
-            AccessibilityNodeInfo root = w.getRoot();
-            if (root == null || root.getPackageName() == null) continue;
-            if (!"com.instagram.android".equalsIgnoreCase(root.getPackageName().toString())) continue;
-
-            Boolean detected = detectVisibleMuteState(root);
-            if (detected != null) {
-                sInstagramUiMarkedMuted = detected;
+        try {
+            AccessibilityNodeInfo activeRoot = getRootInActiveWindow();
+            if (activeRoot != null && activeRoot.getPackageName() != null
+                    && "com.instagram.android".equalsIgnoreCase(activeRoot.getPackageName().toString())) {
+                Boolean detected = scanTreeForMuteState(activeRoot, 0);
+                if (detected != null) {
+                    sInstagramUiMarkedMuted = detected;
+                    return;
+                }
             }
-            return;
-        }
+            List<AccessibilityWindowInfo> windows = getWindows();
+            if (windows == null) return;
+            for (AccessibilityWindowInfo w : windows) {
+                if (w == null) continue;
+                AccessibilityNodeInfo root = w.getRoot();
+                if (root == null || root.getPackageName() == null) continue;
+                if (!"com.instagram.android".equalsIgnoreCase(root.getPackageName().toString())) continue;
+
+                Boolean detected = scanTreeForMuteState(root, 0);
+                if (detected != null) {
+                    sInstagramUiMarkedMuted = detected;
+                    return;
+                }
+            }
+        } catch (Exception ignored) {}
     }
 
-    private Boolean detectVisibleMuteState(AccessibilityNodeInfo root) {
-        String[] unmutedLabels = new String[]{
-                "Sound is on", "Sound on", "Turn off sound", "Turn sound off", "Tap to mute"
-        };
-        for (String label : unmutedLabels) {
-            List<AccessibilityNodeInfo> nodes = root.findAccessibilityNodeInfosByText(label);
-            if (nodes != null) {
-                for (AccessibilityNodeInfo n : nodes) {
-                    if (n != null && n.isVisibleToUser()) {
-                        return Boolean.FALSE;
-                    }
-                }
-            }
+    private Boolean detectNodeMutePhrase(AccessibilityNodeInfo node) {
+        if (node == null || !node.isVisibleToUser()) return null;
+        StringBuilder combined = new StringBuilder();
+        if (node.getText() != null) combined.append(node.getText().toString()).append(' ');
+        if (node.getContentDescription() != null) combined.append(node.getContentDescription().toString());
+        String s = combined.toString().trim().toLowerCase(Locale.US);
+        if (s.isEmpty()) return null;
+
+        if (s.contains("sound is off") || s.contains("sound off") || s.contains("sound muted")
+                || s.contains("audio is muted") || s.contains("audio muted") || s.contains("audio off")
+                || s.contains("audio is off") || s.contains("turn on sound") || s.contains("turn sound on")
+                || s.contains("turn on audio") || s.contains("turn audio on") || s.contains("tap to unmute")
+                || s.contains("video has no sound") || s.contains("no sound") || "unmute".equals(s)
+                || "muted".equals(s)) {
+            return Boolean.TRUE;
         }
-        String[] mutedLabels = new String[]{
-                "Sound is off", "Sound off", "Audio is muted", "Turn on sound",
-                "Turn sound on", "Audio off", "Video has no sound", "Tap to unmute", "Unmute"
-        };
-        for (String label : mutedLabels) {
-            List<AccessibilityNodeInfo> nodes = root.findAccessibilityNodeInfosByText(label);
-            if (nodes != null) {
-                for (AccessibilityNodeInfo n : nodes) {
-                    if (n != null && n.isVisibleToUser()) {
-                        return Boolean.TRUE;
-                    }
-                }
+        if (s.contains("sound is on") || s.contains("sound on") || s.contains("turn off sound")
+                || s.contains("turn sound off") || s.contains("turn off audio") || s.contains("turn audio off")
+                || s.contains("tap to mute") || "mute".equals(s)) {
+            return Boolean.FALSE;
+        }
+        return null;
+    }
+
+    private Boolean scanTreeForMuteState(AccessibilityNodeInfo node, int depth) {
+        if (node == null || depth > 14) return null;
+        Boolean direct = detectNodeMutePhrase(node);
+        if (direct != null) return direct;
+        int count = Math.min(node.getChildCount(), 40);
+        for (int i = 0; i < count; i++) {
+            AccessibilityNodeInfo child = node.getChild(i);
+            if (child != null) {
+                Boolean res = scanTreeForMuteState(child, depth + 1);
+                if (res != null) return res;
             }
         }
         return null;
@@ -278,32 +297,20 @@ public class InstalarmAccessibilityService extends AccessibilityService {
 
         boolean mutedOrZero = isMediaStreamMutedOrZero(am);
         boolean mediaActive = am.isMusicActive();
-        if (!mediaActive && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            for (AudioPlaybackConfiguration cfg : am.getActivePlaybackConfigurations()) {
-                if (cfg.getAudioAttributes().getUsage() == AudioAttributes.USAGE_MEDIA) {
-                    mediaActive = true;
-                    break;
-                }
-            }
-        }
 
         refreshInstagramUiMuteState();
         boolean mediaChannelPlaying = !mutedOrZero && mediaActive && !sInstagramUiMarkedMuted;
         long now = System.currentTimeMillis();
 
         if (mediaChannelPlaying) {
-            // Media channel is actively producing audible sound: mute alarm immediately
+            // Instagram sound is actively playing: pause alarm immediately and reset silence timer
             AlarmService.muteSoundAndVibration();
-            if (audioStopTimestamp > 0) {
-                // Sound returned before grace window expired: reset timer to 2s for next pause
-                audioStopTimestamp = 0;
-                currentSilenceWaitMs = 2000L;
-            }
+            audioStopTimestamp = 0;
         } else {
-            // Media channel is silent, muted, or volume is 0: wait 5s (or 2s after reset) before ringing
+            // No Instagram sound coming: wait 3 seconds then start alarm sound
             if (audioStopTimestamp == 0) {
                 audioStopTimestamp = now;
-            } else if (now - audioStopTimestamp >= currentSilenceWaitMs) {
+            } else if (now - audioStopTimestamp >= SILENCE_WAIT_MS) {
                 AlarmService.unmuteSoundAndVibration();
             }
         }
@@ -311,7 +318,6 @@ public class InstalarmAccessibilityService extends AccessibilityService {
 
     private void startAudioMonitor() {
         audioStopTimestamp = 0;
-        currentSilenceWaitMs = 5000L;
         sInstagramUiMarkedMuted = false;
         audioMonitorHandler.removeCallbacks(audioMonitorRunnable);
         evaluateInstagramVsAlarmAudio();
@@ -359,7 +365,7 @@ public class InstalarmAccessibilityService extends AccessibilityService {
 
         // 1. REELS MISSION TRACKING (Native Instagram App)
         if (sMissionActive) {
-            handleReelsMissionEvent(eventType, pkg);
+            handleReelsMissionEvent(event, eventType, pkg);
         } else {
             // 1b. DAILY INSTAGRAM LIMIT & LOCK ENFORCEMENT
             handleInstagramUsageAndLock(eventType, pkg);
@@ -472,7 +478,31 @@ public class InstalarmAccessibilityService extends AccessibilityService {
         }
     }
 
-    private synchronized void handleReelsMissionEvent(int eventType, String pkg) {
+    private synchronized void handleReelsMissionEvent(AccessibilityEvent event, int eventType, String pkg) {
+        if ("com.instagram.android".equals(pkg) && event != null) {
+            StringBuilder evText = new StringBuilder();
+            if (event.getContentDescription() != null) {
+                evText.append(event.getContentDescription()).append(' ');
+            }
+            if (event.getText() != null) {
+                for (CharSequence t : event.getText()) {
+                    if (t != null) evText.append(t).append(' ');
+                }
+            }
+            String s = evText.toString().trim().toLowerCase(Locale.US);
+            if (!s.isEmpty()) {
+                if (s.contains("sound is off") || s.contains("sound off") || s.contains("sound muted")
+                        || s.contains("audio is muted") || s.contains("audio muted") || s.contains("audio off")
+                        || s.contains("turn on sound") || s.contains("turn sound on")
+                        || s.contains("tap to unmute") || s.contains("video has no sound")) {
+                    sInstagramUiMarkedMuted = true;
+                } else if (s.contains("sound is on") || s.contains("sound on")
+                        || s.contains("turn off sound") || s.contains("turn sound off")
+                        || s.contains("tap to mute")) {
+                    sInstagramUiMarkedMuted = false;
+                }
+            }
+        }
         // App switch detection (ignore transient overlays, systemui & inputmethod)
         if (eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             if ("com.instagram.android".equals(pkg)) {
@@ -503,8 +533,16 @@ public class InstalarmAccessibilityService extends AccessibilityService {
 
         // Scroll / Click events in Instagram
         if (eventType == AccessibilityEvent.TYPE_VIEW_CLICKED && "com.instagram.android".equals(pkg)) {
-            new Handler(Looper.getMainLooper()).postDelayed(this::refreshInstagramUiMuteState, 150);
-            new Handler(Looper.getMainLooper()).postDelayed(this::refreshInstagramUiMuteState, 400);
+            if (event != null) {
+                Boolean clickedNodeMute = detectNodeMutePhrase(event.getSource());
+                if (clickedNodeMute != null) {
+                    sInstagramUiMarkedMuted = clickedNodeMute;
+                }
+            }
+            refreshInstagramUiMuteState();
+            audioMonitorHandler.postDelayed(this::refreshInstagramUiMuteState, 120);
+            audioMonitorHandler.postDelayed(this::refreshInstagramUiMuteState, 350);
+            audioMonitorHandler.postDelayed(this::refreshInstagramUiMuteState, 700);
         }
 
         if (eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED && pkg.contains("instagram")) {

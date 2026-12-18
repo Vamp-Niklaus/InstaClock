@@ -88,11 +88,12 @@ public class AlarmReceiver extends BroadcastReceiver {
         fullScreenIntent.putExtra("sound_uri", soundUri);
         fullScreenIntent.putExtra("vibrate", vibrate);
         fullScreenIntent.putExtra("snooze_duration", snoozeDuration);
+        fullScreenIntent.putExtra("is_next_mission", true);
 
         context.startActivity(fullScreenIntent);
     }
 
-    private static boolean isInstagramInstalled(Context context) {
+    public static boolean isInstagramInstalled(Context context) {
         try {
             context.getPackageManager().getPackageInfo("com.instagram.android", 0);
             return true;
