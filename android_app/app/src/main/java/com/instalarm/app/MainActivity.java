@@ -12,12 +12,16 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.media.AudioAttributes;
+import android.media.AudioFocusRequest;
+import android.media.AudioManager;
 import android.media.MediaPlayer;
 import android.media.Ringtone;
 import android.media.RingtoneManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.Settings;
 import android.view.View;
 import android.view.accessibility.AccessibilityManager;
@@ -119,12 +123,56 @@ public class MainActivity extends AppCompatActivity implements AlarmsAdapter.OnA
     private ComponentName deviceAdminComponent;
     private DevicePolicyManager devicePolicyManager;
 
-    // State for sound picker & preview
+    // State for sound picker & Play/Pause preview
     private TextView currentDialogSoundTextView;
     private String currentSelectedSoundUri = "";
     private String currentSelectedSoundName = "Default alarm";
     private MediaPlayer previewPlayer;
     private TextView activePreviewButton;
+    private String previewActiveUri = null;
+    private String previewActiveTitle = "Default alarm";
+    private boolean isPreviewPaused = false;
+    private final Handler audioUiHandler = new Handler(Looper.getMainLooper());
+    private AudioManager previewAudioManager;
+    private AudioFocusRequest previewFocusRequest;
+    private View activeNowPlayingLayout;
+    private TextView activeNowPlayingTitle;
+    private TextView activeNowPlayingTime;
+    private TextView activeNowPlayingToggleBtn;
+    private SeekBar activeNowPlayingSeekBar;
+    private boolean isUserSeekingAudio = false;
+
+    private boolean isTabletDevice() {
+        return getResources().getConfiguration().smallestScreenWidthDp >= 600;
+    }
+
+    private void applyTabletMaxWidth(@Nullable View view, int maxDp) {
+        if (view == null || !isTabletDevice()) return;
+        float density = getResources().getDisplayMetrics().density;
+        int screenWidth = getResources().getDisplayMetrics().widthPixels;
+        int targetWidth = Math.min(screenWidth, (int) (maxDp * density));
+        android.view.ViewGroup.LayoutParams lp = view.getLayoutParams();
+        if (lp != null) {
+            lp.width = targetWidth;
+            view.setLayoutParams(lp);
+        }
+    }
+
+    private void applyTabletBottomSheetWidth(BottomSheetDialog sheet) {
+        if (sheet == null || !isTabletDevice()) return;
+        sheet.setOnShowListener(d -> {
+            View sheetView = sheet.findViewById(com.google.android.material.R.id.design_bottom_sheet);
+            if (sheetView != null) {
+                float density = getResources().getDisplayMetrics().density;
+                int screenWidth = getResources().getDisplayMetrics().widthPixels;
+                android.view.ViewGroup.LayoutParams lp = sheetView.getLayoutParams();
+                if (lp != null) {
+                    lp.width = Math.min(screenWidth, (int) (560 * density));
+                    sheetView.setLayoutParams(lp);
+                }
+            }
+        });
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -203,6 +251,9 @@ public class MainActivity extends AppCompatActivity implements AlarmsAdapter.OnA
         fabAddAlarm = findViewById(R.id.fabAddAlarm);
         fabMenuOverlay = findViewById(R.id.fabMenuOverlay);
 
+        applyTabletMaxWidth(findViewById(R.id.alarmsContentContainer), 680);
+        applyTabletMaxWidth(findViewById(R.id.settingsContentContainer), 680);
+
         layoutNextAlarmCountdown = findViewById(R.id.layoutNextAlarmCountdown);
         tvNextAlarmCountdown = findViewById(R.id.tvNextAlarmCountdown);
 
@@ -276,10 +327,10 @@ public class MainActivity extends AppCompatActivity implements AlarmsAdapter.OnA
         navTextSettings.setTextColor(tabIndex == 1 ? activeColor : inactiveColor);
 
         if (tabIndex == 0) {
-            topAppBar.setTitle("Alarm");
+            topAppBar.setTitle("Alarms");
             updateUpcomingAlarmTicker();
         } else {
-            topAppBar.setTitle("Setting");
+            topAppBar.setTitle("Settings");
             updateSettingsDisplay();
         }
     }
@@ -692,7 +743,7 @@ public class MainActivity extends AppCompatActivity implements AlarmsAdapter.OnA
     private void updateSettingsDisplay() {
         int snooze = settingsPrefs.getInt("default_snooze", 5);
         if (tvSettingSnoozeValue != null) {
-            tvSettingSnoozeValue.setText(snooze + " minutes");
+            tvSettingSnoozeValue.setText(snooze + " min");
         }
 
         String soundName = settingsPrefs.getString("default_sound_name", "Default alarm");
@@ -706,7 +757,7 @@ public class MainActivity extends AppCompatActivity implements AlarmsAdapter.OnA
             hasExact = am != null && am.canScheduleExactAlarms();
         }
         if (tvSettingExactAlarmStatus != null) {
-            tvSettingExactAlarmStatus.setText(hasExact ? "Granted (Alarms fire accurately)" : "Not granted (Tap to fix in Settings)");
+            tvSettingExactAlarmStatus.setText(hasExact ? "Granted" : "Required");
             tvSettingExactAlarmStatus.setTextColor(ContextCompat.getColor(this, hasExact ? R.color.success : R.color.primary));
         }
 
@@ -761,7 +812,7 @@ public class MainActivity extends AppCompatActivity implements AlarmsAdapter.OnA
 
         TextView tvSettingAppVersion = findViewById(R.id.tvSettingAppVersion);
         if (tvSettingAppVersion != null) {
-            tvSettingAppVersion.setText("Version " + AppUpdater.getCurrentVersion(this) + " • Tap to check");
+            tvSettingAppVersion.setText("v" + AppUpdater.getCurrentVersion(this));
         }
 
         // Instagram Native App Status (minimal)
@@ -775,7 +826,7 @@ public class MainActivity extends AppCompatActivity implements AlarmsAdapter.OnA
                 tvSettingInstaAppStatus.setText("Connected");
                 tvSettingInstaAppStatus.setTextColor(ContextCompat.getColor(this, R.color.success));
             } else if (isInstaInstalled) {
-                tvSettingInstaAppStatus.setText("Accessibility required");
+                tvSettingInstaAppStatus.setText("Needs Accessibility");
                 tvSettingInstaAppStatus.setTextColor(ContextCompat.getColor(this, R.color.accent_insta));
             } else {
                 tvSettingInstaAppStatus.setText("Not installed");
@@ -795,10 +846,10 @@ public class MainActivity extends AppCompatActivity implements AlarmsAdapter.OnA
                 tvSettingInstaLimitStatus.setText("Off");
                 tvSettingInstaLimitStatus.setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
             } else if (usedMins >= limitMins) {
-                tvSettingInstaLimitStatus.setText(String.format("Limit reached (%dm / %dm today)", usedMins, limitMins));
+                tvSettingInstaLimitStatus.setText(String.format(Locale.getDefault(), "%dm / %dm", usedMins, limitMins));
                 tvSettingInstaLimitStatus.setTextColor(ContextCompat.getColor(this, R.color.primary));
             } else {
-                tvSettingInstaLimitStatus.setText(String.format("%dm / %dm used today", usedMins, limitMins));
+                tvSettingInstaLimitStatus.setText(String.format(Locale.getDefault(), "%dm / %dm", usedMins, limitMins));
                 tvSettingInstaLimitStatus.setTextColor(ContextCompat.getColor(this, R.color.success));
             }
         }
@@ -829,9 +880,7 @@ public class MainActivity extends AppCompatActivity implements AlarmsAdapter.OnA
             });
         }
         if (tvSettingInstaLockStatus != null) {
-            tvSettingInstaLockStatus.setText(isInstaLocked
-                    ? "Locked • Unlockable 6 AM – 10 AM"
-                    : "Off • Editable only 6 AM – 10 AM when locked");
+            tvSettingInstaLockStatus.setText(isInstaLocked ? "Locked (6–10 AM unlock)" : "Off");
             tvSettingInstaLockStatus.setTextColor(ContextCompat.getColor(this,
                     isInstaLocked ? R.color.primary : R.color.text_secondary));
         }
@@ -861,8 +910,8 @@ public class MainActivity extends AppCompatActivity implements AlarmsAdapter.OnA
             tvAccountEmail.setText(email);
             if (tvAccountSyncState != null) {
                 tvAccountSyncState.setText(summary.pendingSyncCount > 0
-                        ? summary.pendingSyncCount + " attempts queued • Tap Sync Now"
-                        : "Synced • " + BackendSyncManager.getBackendUrl(this));
+                        ? summary.pendingSyncCount + " queued"
+                        : "Synced");
             }
             if (layoutLoggedOutActions != null) layoutLoggedOutActions.setVisibility(View.GONE);
             if (layoutLoggedInActions != null) layoutLoggedInActions.setVisibility(View.VISIBLE);
@@ -871,8 +920,8 @@ public class MainActivity extends AppCompatActivity implements AlarmsAdapter.OnA
             tvAccountEmail.setText("Offline Mode");
             if (tvAccountSyncState != null) {
                 tvAccountSyncState.setText(summary.pendingSyncCount > 0
-                        ? summary.pendingSyncCount + " local attempts • Sign in to back up"
-                        : "Sign in with Google or Email to sync progress");
+                        ? summary.pendingSyncCount + " local attempts"
+                        : "Not signed in");
             }
             if (layoutLoggedOutActions != null) layoutLoggedOutActions.setVisibility(View.VISIBLE);
             if (layoutLoggedInActions != null) layoutLoggedInActions.setVisibility(View.GONE);
@@ -883,42 +932,48 @@ public class MainActivity extends AppCompatActivity implements AlarmsAdapter.OnA
             List<SyntaxQuestionManager.LanguageOption> langs = SyntaxQuestionManager.getAvailableLanguages(this);
             Set<String> enabled = SyntaxQuestionManager.getEnabledLanguages(this);
             float density = getResources().getDisplayMetrics().density;
+            int pad = getResources().getDimensionPixelSize(R.dimen.card_padding);
+            float titleSp = isTabletDevice() ? 18f : 15f;
+            float subSp = isTabletDevice() ? 14f : 12f;
 
-            for (SyntaxQuestionManager.LanguageOption lang : langs) {
+            for (int idx = 0; idx < langs.size(); idx++) {
+                SyntaxQuestionManager.LanguageOption lang = langs.get(idx);
+                if (idx > 0) {
+                    View divider = new View(this);
+                    LinearLayout.LayoutParams divLp = new LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT, (int) Math.max(1, density));
+                    divLp.setMarginStart(pad);
+                    divider.setLayoutParams(divLp);
+                    divider.setBackgroundColor(0xFF2C2C2E);
+                    llCodingLanguagesContainer.addView(divider);
+                }
+
                 LinearLayout row = new LinearLayout(this);
                 LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-                rowParams.bottomMargin = (int) (8 * density);
                 row.setLayoutParams(rowParams);
                 row.setOrientation(LinearLayout.HORIZONTAL);
                 row.setGravity(android.view.Gravity.CENTER_VERTICAL);
-                row.setBackgroundResource(R.drawable.bg_dark_pill);
-                int padH = (int) (14 * density);
-                int padV = (int) (10 * density);
-                row.setPadding(padH, padV, padH, padV);
-
-                LinearLayout infoCol = new LinearLayout(this);
-                LinearLayout.LayoutParams infoParams = new LinearLayout.LayoutParams(
-                        0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-                infoCol.setLayoutParams(infoParams);
-                infoCol.setOrientation(LinearLayout.VERTICAL);
+                row.setPadding(pad, (int) (10 * density), pad, (int) (10 * density));
 
                 TextView tvName = new TextView(this);
+                LinearLayout.LayoutParams nameLp = new LinearLayout.LayoutParams(
+                        0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+                tvName.setLayoutParams(nameLp);
                 tvName.setText(lang.label);
                 tvName.setTextColor(0xFFFFFFFF);
-                tvName.setTextSize(14f);
-                tvName.setTypeface(null, android.graphics.Typeface.BOLD);
+                tvName.setTextSize(titleSp);
 
                 TextView tvCount = new TextView(this);
-                tvCount.setText(lang.count + " syntax questions");
-                tvCount.setTextColor(0xFF8E97A6);
-                tvCount.setTextSize(11f);
+                tvCount.setText(String.valueOf(lang.count));
+                tvCount.setTextColor(0xFF8E8E93);
+                tvCount.setTextSize(subSp);
                 tvCount.setTypeface(android.graphics.Typeface.MONOSPACE);
-
-                infoCol.addView(tvName);
-                infoCol.addView(tvCount);
+                tvCount.setPadding(0, 0, (int) (12 * density), 0);
 
                 SwitchMaterial sw = new SwitchMaterial(this);
+                sw.setThumbTintList(ContextCompat.getColorStateList(this, R.color.switch_thumb_selector));
+                sw.setTrackTintList(ContextCompat.getColorStateList(this, R.color.switch_track_selector));
                 boolean isChecked = enabled.contains(lang.key);
                 sw.setChecked(isChecked);
                 sw.setOnCheckedChangeListener((btn, checked) -> {
@@ -938,7 +993,8 @@ public class MainActivity extends AppCompatActivity implements AlarmsAdapter.OnA
                     updateCodingSettingsDisplay();
                 });
 
-                row.addView(infoCol);
+                row.addView(tvName);
+                row.addView(tvCount);
                 row.addView(sw);
                 llCodingLanguagesContainer.addView(row);
             }
@@ -1162,6 +1218,7 @@ public class MainActivity extends AppCompatActivity implements AlarmsAdapter.OnA
     private void showQuickAlarmDialog() {
         BottomSheetDialog sheet = new BottomSheetDialog(this);
         sheet.setContentView(R.layout.dialog_quick_alarm);
+        applyTabletBottomSheetWidth(sheet);
 
         TextView tvQuickMinutes = sheet.findViewById(R.id.tvQuickMinutes);
         TextView tvQuickRingAt = sheet.findViewById(R.id.tvQuickRingAt);
@@ -1258,7 +1315,7 @@ public class MainActivity extends AppCompatActivity implements AlarmsAdapter.OnA
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             picker.setSelectionDividerHeight(0);
             picker.setTextColor(android.graphics.Color.WHITE);
-            picker.setTextSize(68f);
+            picker.setTextSize(isTabletDevice() ? 86f : 68f);
         }
     }
 
@@ -1266,10 +1323,12 @@ public class MainActivity extends AppCompatActivity implements AlarmsAdapter.OnA
         Dialog dialog = new Dialog(this, R.style.Theme_Instalarm_Dialog);
         dialog.setContentView(R.layout.dialog_alarm_edit);
         if (dialog.getWindow() != null) {
-            dialog.getWindow().setStatusBarColor(0xFF0D0F14);
-            dialog.getWindow().setNavigationBarColor(0xFF0D0F14);
+            dialog.getWindow().setStatusBarColor(0xFF000000);
+            dialog.getWindow().setNavigationBarColor(0xFF000000);
             dialog.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         }
+        applyTabletMaxWidth(dialog.findViewById(R.id.editContentContainer), 680);
+        applyTabletMaxWidth(dialog.findViewById(R.id.btnSaveAlarmBottom), 680);
 
         TextView tvTitle = dialog.findViewById(R.id.tvEditDialogTitle);
         TextView tvEditRingCountdown = dialog.findViewById(R.id.tvEditRingCountdown);
@@ -1337,13 +1396,16 @@ public class MainActivity extends AppCompatActivity implements AlarmsAdapter.OnA
                         slotLabels[i].setText(count + " Code");
                     } else if (t.startsWith("reels")) {
                         String count = t.contains("_") ? t.split("_")[1] : "10";
-                        slotIcons[i].setText("📸");
+                        slotIcons[i].setText("IG");
+                        slotIcons[i].setTextColor(0xFFFF453A);
                         slotLabels[i].setText(count + " Reels");
                     } else if ("math".equalsIgnoreCase(t)) {
-                        slotIcons[i].setText("🧮");
+                        slotIcons[i].setText("+");
+                        slotIcons[i].setTextColor(0xFF30D158);
                         slotLabels[i].setText("Math");
                     } else if ("shake".equalsIgnoreCase(t)) {
-                        slotIcons[i].setText("📳");
+                        slotIcons[i].setText("~");
+                        slotIcons[i].setTextColor(0xFFFF9F0A);
                         slotLabels[i].setText("Shake");
                     }
                 }
@@ -1595,6 +1657,7 @@ public class MainActivity extends AppCompatActivity implements AlarmsAdapter.OnA
     private void showMissionPickerSheet(int slotIndex, String[] missionSlots, Runnable onUpdated) {
         BottomSheetDialog picker = new BottomSheetDialog(this);
         picker.setContentView(R.layout.dialog_mission_picker);
+        applyTabletBottomSheetWidth(picker);
 
         picker.findViewById(R.id.btnMissionPickerClose).setOnClickListener(v -> picker.dismiss());
 
@@ -1635,6 +1698,7 @@ public class MainActivity extends AppCompatActivity implements AlarmsAdapter.OnA
     private void showCodingConfigDrawer(int slotIndex, String[] missionSlots, Runnable onUpdated) {
         BottomSheetDialog drawer = new BottomSheetDialog(this);
         drawer.setContentView(R.layout.dialog_mission_coding_config);
+        applyTabletBottomSheetWidth(drawer);
 
         TextView tvLangSummary = drawer.findViewById(R.id.tvCodingConfigLangSummary);
         if (tvLangSummary != null) {
@@ -1698,6 +1762,7 @@ public class MainActivity extends AppCompatActivity implements AlarmsAdapter.OnA
     private void showReelsCountDrawer(int slotIndex, String[] missionSlots, Runnable onUpdated) {
         BottomSheetDialog drawer = new BottomSheetDialog(this);
         drawer.setContentView(R.layout.dialog_mission_reels_config);
+        applyTabletBottomSheetWidth(drawer);
 
         NumberPicker npReelCount = drawer.findViewById(R.id.npReelCount);
         int currentCount = 10;
@@ -1753,13 +1818,45 @@ public class MainActivity extends AppCompatActivity implements AlarmsAdapter.OnA
     private void openRingtonePicker(String currentUriStr) {
         BottomSheetDialog sheet = new BottomSheetDialog(this);
         sheet.setContentView(R.layout.dialog_sound_picker);
+        applyTabletBottomSheetWidth(sheet);
 
         LinearLayout listContainer = sheet.findViewById(R.id.llSoundPickerList);
+        activeNowPlayingLayout = sheet.findViewById(R.id.layoutSoundNowPlaying);
+        activeNowPlayingTitle = sheet.findViewById(R.id.tvNowPlayingTitle);
+        activeNowPlayingTime = sheet.findViewById(R.id.tvNowPlayingTime);
+        activeNowPlayingToggleBtn = sheet.findViewById(R.id.btnNowPlayingToggle);
+        activeNowPlayingSeekBar = sheet.findViewById(R.id.sbNowPlayingProgress);
+
         String initialUri = currentUriStr != null
                 ? currentUriStr
                 : settingsPrefs.getString("default_sound_uri", "");
 
         final String[] pendingUri = {initialUri};
+        final String[] pendingName = {resolveSoundDisplayName(initialUri)};
+
+        if (activeNowPlayingSeekBar != null) {
+            activeNowPlayingSeekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+                @Override
+                public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                    if (fromUser && previewPlayer != null) {
+                        try {
+                            previewPlayer.seekTo(progress);
+                            updateNowPlayingProgressUi();
+                        } catch (Exception ignored) {}
+                    }
+                }
+                @Override public void onStartTrackingTouch(SeekBar seekBar) { isUserSeekingAudio = true; }
+                @Override public void onStopTrackingTouch(SeekBar seekBar) { isUserSeekingAudio = false; }
+            });
+        }
+
+        if (activeNowPlayingToggleBtn != null) {
+            activeNowPlayingToggleBtn.setOnClickListener(v -> {
+                String targetUri = previewActiveUri != null ? previewActiveUri : pendingUri[0];
+                String targetTitle = previewActiveUri != null ? previewActiveTitle : pendingName[0];
+                toggleSoundPreview(targetUri, activePreviewButton, targetTitle);
+            });
+        }
 
         Runnable[] rebuildList = new Runnable[1];
         rebuildList[0] = () -> {
@@ -1798,6 +1895,10 @@ public class MainActivity extends AppCompatActivity implements AlarmsAdapter.OnA
                 final String trackName = names.get(i);
                 final boolean canRemove = removable.get(i);
                 final boolean isSelected = trackUri.equals(pendingUri[0]);
+                final boolean isPlayingThis = previewPlayer != null
+                        && !isPreviewPaused
+                        && previewPlayer.isPlaying()
+                        && trackUri.equals(previewActiveUri);
 
                 LinearLayout row = new LinearLayout(this);
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
@@ -1814,16 +1915,19 @@ public class MainActivity extends AppCompatActivity implements AlarmsAdapter.OnA
 
                 TextView btnPlay = new TextView(this);
                 LinearLayout.LayoutParams playLp = new LinearLayout.LayoutParams(
-                        (int) (40 * density), (int) (40 * density));
+                        (int) (38 * density), (int) (38 * density));
                 btnPlay.setLayoutParams(playLp);
-                btnPlay.setBackgroundResource(R.drawable.bg_dark_pill);
+                btnPlay.setBackgroundResource(R.drawable.bg_code_box);
                 btnPlay.setGravity(android.view.Gravity.CENTER);
-                btnPlay.setText("▶");
+                btnPlay.setText(isPlayingThis ? "⏸" : "▶");
                 btnPlay.setTextColor(0xFFFFFFFF);
                 btnPlay.setTextSize(13f);
                 btnPlay.setClickable(true);
                 btnPlay.setFocusable(true);
-                btnPlay.setOnClickListener(v -> toggleSoundPreview(trackUri, btnPlay));
+                if (trackUri.equals(previewActiveUri)) {
+                    activePreviewButton = btnPlay;
+                }
+                btnPlay.setOnClickListener(v -> toggleSoundPreview(trackUri, btnPlay, trackName));
 
                 LinearLayout textCol = new LinearLayout(this);
                 LinearLayout.LayoutParams textLp = new LinearLayout.LayoutParams(
@@ -1835,15 +1939,15 @@ public class MainActivity extends AppCompatActivity implements AlarmsAdapter.OnA
                 TextView tvName = new TextView(this);
                 tvName.setText(trackName);
                 tvName.setTextColor(isSelected ? 0xFF38BDF8 : 0xFFFFFFFF);
-                tvName.setTextSize(14f);
+                tvName.setTextSize(isTabletDevice() ? 17f : 14f);
                 tvName.setTypeface(null, android.graphics.Typeface.BOLD);
                 tvName.setMaxLines(1);
                 tvName.setEllipsize(android.text.TextUtils.TruncateAt.END);
 
                 TextView tvSub = new TextView(this);
-                tvSub.setText(canRemove ? "Cached audio file" : "System default alarm");
+                tvSub.setText(canRemove ? "Imported audio" : "System default");
                 tvSub.setTextColor(0xFF8E97A6);
-                tvSub.setTextSize(11f);
+                tvSub.setTextSize(isTabletDevice() ? 13f : 11f);
 
                 textCol.addView(tvName);
                 textCol.addView(tvSub);
@@ -1854,7 +1958,7 @@ public class MainActivity extends AppCompatActivity implements AlarmsAdapter.OnA
                 if (isSelected) {
                     TextView tvCheck = new TextView(this);
                     tvCheck.setText("✓");
-                    tvCheck.setTextColor(0xFF00E676);
+                    tvCheck.setTextColor(0xFF30D158);
                     tvCheck.setTextSize(16f);
                     tvCheck.setTypeface(null, android.graphics.Typeface.BOLD);
                     tvCheck.setPadding((int) (8 * density), 0, (int) (8 * density), 0);
@@ -1873,10 +1977,13 @@ public class MainActivity extends AppCompatActivity implements AlarmsAdapter.OnA
                     btnRemove.setClickable(true);
                     btnRemove.setFocusable(true);
                     btnRemove.setOnClickListener(v -> {
-                        stopSoundPreview();
+                        if (trackUri.equals(previewActiveUri)) {
+                            stopSoundPreview();
+                        }
                         removeCachedSoundEntry(trackUri);
                         if (trackUri.equals(pendingUri[0])) {
                             pendingUri[0] = "";
+                            pendingName[0] = "Default alarm";
                             applySelectedSound("", "Default alarm");
                         }
                         rebuildList[0].run();
@@ -1886,6 +1993,7 @@ public class MainActivity extends AppCompatActivity implements AlarmsAdapter.OnA
 
                 row.setOnClickListener(v -> {
                     pendingUri[0] = trackUri;
+                    pendingName[0] = trackName;
                     applySelectedSound(trackUri, trackName);
                     rebuildList[0].run();
                 });
@@ -1895,6 +2003,7 @@ public class MainActivity extends AppCompatActivity implements AlarmsAdapter.OnA
         };
 
         rebuildList[0].run();
+        updateNowPlayingProgressUi();
 
         View btnPickFile = sheet.findViewById(R.id.btnPickAudioFromDevice);
         if (btnPickFile != null) {
@@ -1914,8 +2023,30 @@ public class MainActivity extends AppCompatActivity implements AlarmsAdapter.OnA
         View btnDone = sheet.findViewById(R.id.btnSoundPickerDone);
         if (btnDone != null) btnDone.setOnClickListener(v -> sheet.dismiss());
 
-        sheet.setOnDismissListener(d -> stopSoundPreview());
+        sheet.setOnDismissListener(d -> {
+            activeNowPlayingLayout = null;
+            activeNowPlayingTitle = null;
+            activeNowPlayingTime = null;
+            activeNowPlayingToggleBtn = null;
+            activeNowPlayingSeekBar = null;
+            stopSoundPreview();
+        });
         sheet.show();
+    }
+
+    private String resolveSoundDisplayName(String uriStr) {
+        if (uriStr == null || uriStr.trim().isEmpty()) return "Default alarm";
+        try {
+            org.json.JSONArray arr = new org.json.JSONArray(settingsPrefs.getString("cached_sounds_json", "[]"));
+            for (int i = 0; i < arr.length(); i++) {
+                org.json.JSONObject obj = arr.getJSONObject(i);
+                if (uriStr.equals(obj.optString("uri"))) {
+                    return obj.optString("name", "Custom Sound");
+                }
+            }
+        } catch (Exception ignored) {}
+        return currentSelectedSoundName != null && !currentSelectedSoundName.isEmpty()
+                ? currentSelectedSoundName : "Custom Sound";
     }
 
     private void removeCachedSoundEntry(String uri) {
@@ -2079,15 +2210,123 @@ public class MainActivity extends AppCompatActivity implements AlarmsAdapter.OnA
         }
     }
 
-    private void toggleSoundPreview(String uriStr, TextView btn) {
-        if (previewPlayer != null && previewPlayer.isPlaying()) {
-            boolean sameButton = (activePreviewButton == btn);
-            stopSoundPreview();
-            if (sameButton) return;
+    private final Runnable audioProgressRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (previewPlayer != null && !isPreviewPaused) {
+                updateNowPlayingProgressUi();
+                audioUiHandler.postDelayed(this, 250);
+            }
+        }
+    };
+
+    private void updateNowPlayingProgressUi() {
+        if (activeNowPlayingLayout == null) return;
+        if (previewPlayer == null || previewActiveUri == null) {
+            activeNowPlayingLayout.setVisibility(View.GONE);
+            return;
+        }
+        activeNowPlayingLayout.setVisibility(View.VISIBLE);
+        if (activeNowPlayingTitle != null) {
+            activeNowPlayingTitle.setText(previewActiveTitle);
+        }
+        if (activeNowPlayingToggleBtn != null) {
+            activeNowPlayingToggleBtn.setText(isPreviewPaused ? "▶" : "⏸");
         }
         try {
-            Uri soundUri = (uriStr != null && !uriStr.trim().isEmpty())
-                    ? Uri.parse(uriStr)
+            int dur = Math.max(1, previewPlayer.getDuration());
+            int pos = Math.max(0, Math.min(dur, previewPlayer.getCurrentPosition()));
+            if (activeNowPlayingSeekBar != null && !isUserSeekingAudio) {
+                activeNowPlayingSeekBar.setMax(dur);
+                activeNowPlayingSeekBar.setProgress(pos);
+            }
+            if (activeNowPlayingTime != null) {
+                activeNowPlayingTime.setText(formatAudioMs(pos) + " / " + formatAudioMs(dur));
+            }
+        } catch (Exception ignored) {}
+    }
+
+    private String formatAudioMs(int ms) {
+        int totalSec = Math.max(0, ms / 1000);
+        int mins = totalSec / 60;
+        int secs = totalSec % 60;
+        return String.format(Locale.US, "%d:%02d", mins, secs);
+    }
+
+    private void requestPreviewAudioFocus(AudioAttributes attrs) {
+        if (previewAudioManager == null) {
+            previewAudioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+        }
+        if (previewAudioManager == null) return;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            previewFocusRequest = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+                    .setAudioAttributes(attrs)
+                    .setOnAudioFocusChangeListener(focusChange -> {
+                        if (focusChange == AudioManager.AUDIOFOCUS_LOSS
+                                || focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
+                            if (previewPlayer != null && previewPlayer.isPlaying()) {
+                                previewPlayer.pause();
+                                isPreviewPaused = true;
+                                if (activePreviewButton != null) activePreviewButton.setText("▶");
+                                updateNowPlayingProgressUi();
+                            }
+                        }
+                    })
+                    .build();
+            previewAudioManager.requestAudioFocus(previewFocusRequest);
+        }
+    }
+
+    private void abandonPreviewAudioFocus() {
+        if (previewAudioManager != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && previewFocusRequest != null) {
+            try {
+                previewAudioManager.abandonAudioFocusRequest(previewFocusRequest);
+            } catch (Exception ignored) {}
+            previewFocusRequest = null;
+        }
+    }
+
+    private void toggleSoundPreview(String uriStr, TextView btn) {
+        toggleSoundPreview(uriStr, btn, resolveSoundDisplayName(uriStr));
+    }
+
+    private void toggleSoundPreview(String uriStr, TextView btn, String title) {
+        String normalizedUri = uriStr != null ? uriStr.trim() : "";
+
+        // Same track: true Play / Pause toggle without losing position
+        if (previewPlayer != null && previewActiveUri != null && normalizedUri.equals(previewActiveUri)) {
+            try {
+                if (previewPlayer.isPlaying()) {
+                    previewPlayer.pause();
+                    isPreviewPaused = true;
+                    audioUiHandler.removeCallbacks(audioProgressRunnable);
+                    if (activePreviewButton != null) activePreviewButton.setText("▶");
+                    if (btn != null) btn.setText("▶");
+                    updateNowPlayingProgressUi();
+                    return;
+                } else if (isPreviewPaused) {
+                    AudioAttributes attrs = new AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_ALARM)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                            .build();
+                    requestPreviewAudioFocus(attrs);
+                    previewPlayer.start();
+                    isPreviewPaused = false;
+                    activePreviewButton = btn != null ? btn : activePreviewButton;
+                    if (activePreviewButton != null) activePreviewButton.setText("⏸");
+                    audioUiHandler.removeCallbacks(audioProgressRunnable);
+                    audioUiHandler.post(audioProgressRunnable);
+                    updateNowPlayingProgressUi();
+                    return;
+                }
+            } catch (Exception ignored) {}
+        }
+
+        // Switching track or starting fresh
+        stopSoundPreview();
+        try {
+            Uri soundUri = !normalizedUri.isEmpty()
+                    ? Uri.parse(normalizedUri)
                     : RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
             if (soundUri == null) {
                 soundUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
@@ -2100,14 +2339,22 @@ public class MainActivity extends AppCompatActivity implements AlarmsAdapter.OnA
             } else {
                 previewPlayer.setDataSource(this, soundUri);
             }
-            previewPlayer.setAudioAttributes(new AudioAttributes.Builder()
+            AudioAttributes attrs = new AudioAttributes.Builder()
                     .setUsage(AudioAttributes.USAGE_ALARM)
                     .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                    .build());
+                    .build();
+            previewPlayer.setAudioAttributes(attrs);
+            requestPreviewAudioFocus(attrs);
             previewPlayer.prepare();
             previewPlayer.start();
+            previewActiveUri = normalizedUri;
+            previewActiveTitle = (title != null && !title.trim().isEmpty()) ? title.trim() : "Alarm Sound";
+            isPreviewPaused = false;
             activePreviewButton = btn;
-            if (btn != null) btn.setText("⏹");
+            if (btn != null) btn.setText("⏸");
+            audioUiHandler.removeCallbacks(audioProgressRunnable);
+            audioUiHandler.post(audioProgressRunnable);
+            updateNowPlayingProgressUi();
             previewPlayer.setOnCompletionListener(mp -> stopSoundPreview());
         } catch (Exception e) {
             stopSoundPreview();
@@ -2116,6 +2363,7 @@ public class MainActivity extends AppCompatActivity implements AlarmsAdapter.OnA
     }
 
     private void stopSoundPreview() {
+        audioUiHandler.removeCallbacks(audioProgressRunnable);
         if (previewPlayer != null) {
             try {
                 if (previewPlayer.isPlaying()) previewPlayer.stop();
@@ -2123,10 +2371,20 @@ public class MainActivity extends AppCompatActivity implements AlarmsAdapter.OnA
             } catch (Exception ignored) {}
             previewPlayer = null;
         }
+        abandonPreviewAudioFocus();
+        previewActiveUri = null;
+        isPreviewPaused = false;
         if (activePreviewButton != null) {
             activePreviewButton.setText("▶");
             activePreviewButton = null;
         }
+        updateNowPlayingProgressUi();
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        stopSoundPreview();
     }
 
     @Override

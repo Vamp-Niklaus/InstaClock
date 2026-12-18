@@ -37,6 +37,7 @@ public class AlarmService extends Service {
     private PowerManager.WakeLock wakeLock;
     private AudioManager audioManager;
     private int lockedAlarmVolume = -1;
+    private int lockedMediaVolume = -1;
     private long activeAlarmId = Long.MIN_VALUE;
     private boolean isMuted = false;
 
@@ -44,17 +45,37 @@ public class AlarmService extends Service {
     private final Runnable volumeGuardRunnable = new Runnable() {
         @Override
         public void run() {
-            if (activeInstance != null && !isMuted && audioManager != null && lockedAlarmVolume > 0) {
-                try {
-                    int current = audioManager.getStreamVolume(AudioManager.STREAM_ALARM);
-                    if (current != lockedAlarmVolume) {
-                        audioManager.setStreamVolume(AudioManager.STREAM_ALARM, lockedAlarmVolume, 0);
-                    }
-                } catch (Exception ignored) {}
+            if (activeInstance != null && audioManager != null) {
+                enforceConfiguredVolumesGuard();
             }
-            volumeGuardHandler.postDelayed(this, 500);
+            volumeGuardHandler.postDelayed(this, 350);
         }
     };
+
+    private void enforceConfiguredVolumesGuard() {
+        try {
+            if (!isMuted && lockedAlarmVolume > 0) {
+                if (audioManager.isStreamMute(AudioManager.STREAM_ALARM)) {
+                    audioManager.adjustStreamVolume(AudioManager.STREAM_ALARM, AudioManager.ADJUST_UNMUTE, 0);
+                }
+                int currentAlarm = audioManager.getStreamVolume(AudioManager.STREAM_ALARM);
+                if (currentAlarm < lockedAlarmVolume) {
+                    audioManager.setStreamVolume(AudioManager.STREAM_ALARM, lockedAlarmVolume, 0);
+                }
+            }
+            boolean reelsOrMediaActive = InstalarmAccessibilityService.isMissionActive()
+                    || (activeDismissTask != null && activeDismissTask.toLowerCase(java.util.Locale.US).contains("reels"));
+            if (reelsOrMediaActive && lockedMediaVolume > 0) {
+                if (audioManager.isStreamMute(AudioManager.STREAM_MUSIC)) {
+                    audioManager.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_UNMUTE, 0);
+                }
+                int currentMedia = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC);
+                if (currentMedia < lockedMediaVolume) {
+                    audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, lockedMediaVolume, 0);
+                }
+            }
+        } catch (Exception ignored) {}
+    }
 
     public static long getCurrentAlarmId() {
         return activeInstance != null ? activeInstance.activeAlarmId : Long.MIN_VALUE;
@@ -140,7 +161,7 @@ public class AlarmService extends Service {
         vibrator = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
         audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
         enforceConfiguredAlarmVolume();
-        volumeGuardHandler.postDelayed(volumeGuardRunnable, 500);
+        volumeGuardHandler.postDelayed(volumeGuardRunnable, 350);
         createNotificationChannel();
     }
 
@@ -152,12 +173,27 @@ public class AlarmService extends Service {
             if (percent < 40) percent = 40;
             if (percent > 100) percent = 100;
 
-            int maxVol = audioManager.getStreamMaxVolume(AudioManager.STREAM_ALARM);
-            int minAllowed = (int) Math.ceil(maxVol * 0.40);
-            lockedAlarmVolume = Math.max(minAllowed, Math.round(maxVol * (percent / 100.0f)));
+            int maxAlarm = audioManager.getStreamMaxVolume(AudioManager.STREAM_ALARM);
+            int minAlarmAllowed = (int) Math.ceil(maxAlarm * 0.40);
+            lockedAlarmVolume = Math.max(minAlarmAllowed, Math.round(maxAlarm * (percent / 100.0f)));
             audioManager.setStreamVolume(AudioManager.STREAM_ALARM, lockedAlarmVolume, 0);
+
+            int maxMedia = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+            int minMediaAllowed = (int) Math.ceil(maxMedia * 0.40);
+            lockedMediaVolume = Math.max(minMediaAllowed, Math.round(maxMedia * (percent / 100.0f)));
+
+            boolean reelsOrMediaActive = InstalarmAccessibilityService.isMissionActive()
+                    || (activeDismissTask != null && activeDismissTask.toLowerCase(java.util.Locale.US).contains("reels"));
+            if (reelsOrMediaActive) {
+                if (audioManager.isStreamMute(AudioManager.STREAM_MUSIC)) {
+                    audioManager.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_UNMUTE, 0);
+                }
+                if (audioManager.getStreamVolume(AudioManager.STREAM_MUSIC) < lockedMediaVolume) {
+                    audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, lockedMediaVolume, 0);
+                }
+            }
         } catch (Exception e) {
-            Log.e(TAG, "Failed to lock alarm volume: " + e.getMessage());
+            Log.e(TAG, "Failed to lock alarm/media volume: " + e.getMessage());
         }
     }
 

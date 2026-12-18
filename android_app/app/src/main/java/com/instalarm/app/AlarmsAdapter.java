@@ -31,8 +31,8 @@ public class AlarmsAdapter extends RecyclerView.Adapter<AlarmsAdapter.AlarmViewH
     private final List<AlarmModel> alarms;
     private final OnAlarmActionListener listener;
 
-    private static final int COLOR_ACTIVE_DAY = Color.parseColor("#00A8FF");
-    private static final int COLOR_INACTIVE_DAY = Color.parseColor("#4A5568");
+    private static final int COLOR_ACTIVE_DAY = Color.parseColor("#0A84FF");
+    private static final int COLOR_INACTIVE_DAY = Color.parseColor("#48484A");
 
     public AlarmsAdapter(Context context, List<AlarmModel> alarms, OnAlarmActionListener listener) {
         this.context = context;
@@ -67,21 +67,20 @@ public class AlarmsAdapter extends RecyclerView.Adapter<AlarmsAdapter.AlarmViewH
         holder.cardDayFri.setTextColor(isDaily || days.contains("Fri") ? COLOR_ACTIVE_DAY : COLOR_INACTIVE_DAY);
         holder.cardDaySat.setTextColor(isDaily || days.contains("Sat") ? COLOR_ACTIVE_DAY : COLOR_INACTIVE_DAY);
 
-        // Mission icon badge (supports up to 3 chained missions)
+        // Clean mission tags (supports up to 3 chained missions)
         String task = alarm.getDismissTask() != null ? alarm.getDismissTask() : "";
-        StringBuilder badges = new StringBuilder();
-        if (task.contains("coding")) badges.append(" 💻");
-        if (task.contains("reels")) badges.append(" 📸");
-        if (task.contains("math")) badges.append(" 🧮");
-        if (task.contains("shake")) badges.append(" 📳");
-        holder.tvMissionBadgeIcon.setText(badges.toString());
+        java.util.List<String> tagParts = new java.util.ArrayList<>();
+        if (task.contains("coding")) tagParts.add("Code");
+        if (task.contains("reels")) tagParts.add("Reels");
+        if (task.contains("math")) tagParts.add("Math");
+        if (task.contains("shake")) tagParts.add("Shake");
+        holder.tvMissionBadgeIcon.setText(tagParts.isEmpty() ? "" : android.text.TextUtils.join(" · ", tagParts));
 
-        // Subtitle (Clean Label only, Alarmy Image 1 style)
         String label = alarm.getLabel();
         if (label != null && !label.trim().isEmpty()) {
-            holder.tvAlarmSubtitle.setText("🐥 " + label.trim());
+            holder.tvAlarmSubtitle.setText(label.trim());
         } else {
-            holder.tvAlarmSubtitle.setText("🐥 Wake up early");
+            holder.tvAlarmSubtitle.setText(isOnce ? "Once" : "Alarm");
         }
 
         // Alpha feedback for disabled alarms

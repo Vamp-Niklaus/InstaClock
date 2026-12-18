@@ -5,12 +5,11 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:background="#151821"
+    android:background="#1C1C1E"
     android:paddingHorizontal="20dp"
-    android:paddingTop="20dp"
-    android:paddingBottom="28dp">
+    android:paddingTop="18dp"
+    android:paddingBottom="24dp">
 
-    <!-- Header -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -18,8 +17,8 @@
         android:orientation="horizontal">
 
         <View
-            android:layout_width="36dp"
-            android:layout_height="36dp" />
+            android:layout_width="40dp"
+            android:layout_height="40dp" />
 
         <TextView
             android:layout_width="0dp"
@@ -28,216 +27,240 @@
             android:gravity="center"
             android:text="Mission"
             android:textColor="#FFFFFF"
-            android:textSize="18sp"
+            android:textSize="@dimen/text_sheet_title"
             android:fontFamily="sans-serif-medium" />
 
         <ImageButton
             android:id="@+id/btnMissionPickerClose"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
             android:background="?android:attr/selectableItemBackgroundBorderless"
             android:src="@android:drawable/ic_menu_close_clear_cancel"
-            app:tint="#FFFFFF"
+            app:tint="#8E8E93"
             android:contentDescription="Close" />
     </LinearLayout>
 
-    <!-- Coding Syntax (Primary learning mission) -->
     <LinearLayout
-        android:id="@+id/rowMissionCoding"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="20dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingVertical="10dp"
-        android:clickable="true"
-        android:focusable="true">
-
-        <TextView
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:background="@drawable/bg_badge_cyan"
-            android:gravity="center"
-            android:text="&lt;/&gt;"
-            android:textColor="#38BDF8"
-            android:textSize="14sp"
-            android:textStyle="bold"
-            android:typeface="monospace" />
+        android:layout_marginTop="16dp"
+        android:background="@drawable/bg_code_box"
+        android:orientation="vertical">
 
         <LinearLayout
-            android:layout_width="0dp"
+            android:id="@+id/rowMissionCoding"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:layout_marginStart="16dp"
-            android:orientation="vertical">
+            android:minHeight="@dimen/row_min_height"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="14dp"
+            android:paddingVertical="12dp"
+            android:clickable="true"
+            android:focusable="true">
 
             <TextView
-                android:layout_width="wrap_content"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="@drawable/bg_badge_cyan"
+                android:gravity="center"
+                android:text="&lt;/&gt;"
+                android:textColor="#38BDF8"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:typeface="monospace" />
+
+            <TextView
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="14dp"
                 android:text="Coding Syntax"
                 android:textColor="#FFFFFF"
-                android:textSize="16sp"
-                android:fontFamily="sans-serif-medium" />
+                android:textSize="@dimen/text_row_title" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="MCQs from your enabled languages"
-                android:textColor="#8E97A6"
-                android:textSize="12sp" />
+                android:text="›"
+                android:textColor="#636366"
+                android:textSize="22sp" />
         </LinearLayout>
 
-        <TextView
-            android:layout_width="wrap_content"
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginStart="14dp"
+            android:background="#2C2C2E" />
+
+        <LinearLayout
+            android:id="@+id/rowMissionReels"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="›"
-            android:textColor="#94A3B8"
-            android:textSize="22sp" />
-    </LinearLayout>
+            android:minHeight="@dimen/row_min_height"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="14dp"
+            android:paddingVertical="12dp"
+            android:clickable="true"
+            android:focusable="true">
 
-    <!-- Instagram Reels -->
-    <LinearLayout
-        android:id="@+id/rowMissionReels"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingVertical="10dp"
-        android:clickable="true"
-        android:focusable="true">
+            <TextView
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="@drawable/bg_dark_pill"
+                android:gravity="center"
+                android:text="IG"
+                android:textColor="#FF453A"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:typeface="monospace" />
 
-        <TextView
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:background="@drawable/bg_dark_pill"
-            android:gravity="center"
-            android:text="📸"
-            android:textSize="20sp" />
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="14dp"
+                android:text="Instagram Reels"
+                android:textColor="#FFFFFF"
+                android:textSize="@dimen/text_row_title" />
 
-        <TextView
-            android:layout_width="0dp"
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="›"
+                android:textColor="#636366"
+                android:textSize="22sp" />
+        </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginStart="14dp"
+            android:background="#2C2C2E" />
+
+        <LinearLayout
+            android:id="@+id/rowMissionMath"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:layout_marginStart="16dp"
-            android:text="Instagram Reels"
-            android:textColor="#FFFFFF"
-            android:textSize="16sp"
-            android:fontFamily="sans-serif-medium" />
+            android:minHeight="@dimen/row_min_height"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="14dp"
+            android:paddingVertical="12dp"
+            android:clickable="true"
+            android:focusable="true">
 
-        <TextView
-            android:layout_width="wrap_content"
+            <TextView
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="@drawable/bg_dark_pill"
+                android:gravity="center"
+                android:text="+"
+                android:textColor="#30D158"
+                android:textSize="18sp"
+                android:textStyle="bold"
+                android:typeface="monospace" />
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="14dp"
+                android:text="Math"
+                android:textColor="#FFFFFF"
+                android:textSize="@dimen/text_row_title" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="›"
+                android:textColor="#636366"
+                android:textSize="22sp" />
+        </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginStart="14dp"
+            android:background="#2C2C2E" />
+
+        <LinearLayout
+            android:id="@+id/rowMissionShake"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="›"
-            android:textColor="#94A3B8"
-            android:textSize="22sp" />
-    </LinearLayout>
+            android:minHeight="@dimen/row_min_height"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="14dp"
+            android:paddingVertical="12dp"
+            android:clickable="true"
+            android:focusable="true">
 
-    <!-- Math -->
-    <LinearLayout
-        android:id="@+id/rowMissionMath"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingVertical="10dp"
-        android:clickable="true"
-        android:focusable="true">
+            <TextView
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="@drawable/bg_dark_pill"
+                android:gravity="center"
+                android:text="~"
+                android:textColor="#FF9F0A"
+                android:textSize="18sp"
+                android:textStyle="bold"
+                android:typeface="monospace" />
 
-        <TextView
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:background="@drawable/bg_dark_pill"
-            android:gravity="center"
-            android:text="🧮"
-            android:textSize="20sp" />
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="14dp"
+                android:text="Shake"
+                android:textColor="#FFFFFF"
+                android:textSize="@dimen/text_row_title" />
 
-        <TextView
-            android:layout_width="0dp"
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="›"
+                android:textColor="#636366"
+                android:textSize="22sp" />
+        </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginStart="14dp"
+            android:background="#2C2C2E" />
+
+        <LinearLayout
+            android:id="@+id/rowMissionNone"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:layout_marginStart="16dp"
-            android:text="Math"
-            android:textColor="#FFFFFF"
-            android:textSize="16sp"
-            android:fontFamily="sans-serif-medium" />
+            android:minHeight="@dimen/row_min_height"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="14dp"
+            android:paddingVertical="12dp"
+            android:clickable="true"
+            android:focusable="true">
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="›"
-            android:textColor="#94A3B8"
-            android:textSize="22sp" />
-    </LinearLayout>
+            <TextView
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="@drawable/bg_dark_pill"
+                android:gravity="center"
+                android:text="×"
+                android:textColor="#8E8E93"
+                android:textSize="18sp" />
 
-    <!-- Shake -->
-    <LinearLayout
-        android:id="@+id/rowMissionShake"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingVertical="10dp"
-        android:clickable="true"
-        android:focusable="true">
-
-        <TextView
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:background="@drawable/bg_dark_pill"
-            android:gravity="center"
-            android:text="📳"
-            android:textSize="20sp" />
-
-        <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:layout_marginStart="16dp"
-            android:text="Shake"
-            android:textColor="#FFFFFF"
-            android:textSize="16sp"
-            android:fontFamily="sans-serif-medium" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="›"
-            android:textColor="#94A3B8"
-            android:textSize="22sp" />
-    </LinearLayout>
-
-    <!-- None -->
-    <LinearLayout
-        android:id="@+id/rowMissionNone"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingVertical="10dp"
-        android:clickable="true"
-        android:focusable="true">
-
-        <TextView
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:background="@drawable/bg_dark_pill"
-            android:gravity="center"
-            android:text="⏰"
-            android:textSize="20sp" />
-
-        <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:layout_marginStart="16dp"
-            android:text="None"
-            android:textColor="#FFFFFF"
-            android:textSize="16sp"
-            android:fontFamily="sans-serif-medium" />
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="14dp"
+                android:text="Remove"
+                android:textColor="#FF453A"
+                android:textSize="@dimen/text_row_title" />
+        </LinearLayout>
     </LinearLayout>
 
 </LinearLayout>

@@ -5,12 +5,11 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:background="#151821"
+    android:background="#1C1C1E"
     android:paddingHorizontal="20dp"
-    android:paddingTop="20dp"
-    android:paddingBottom="28dp">
+    android:paddingTop="18dp"
+    android:paddingBottom="24dp">
 
-    <!-- Header (Back, Title, Close - Alarmy Image 7) -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -19,8 +18,8 @@
 
         <ImageButton
             android:id="@+id/btnReelsConfigBack"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
             android:background="?android:attr/selectableItemBackgroundBorderless"
             android:src="@android:drawable/ic_media_previous"
             app:tint="#FFFFFF"
@@ -33,63 +32,54 @@
             android:gravity="center"
             android:text="Instagram Reels"
             android:textColor="#FFFFFF"
-            android:textSize="18sp"
+            android:textSize="@dimen/text_sheet_title"
             android:fontFamily="sans-serif-medium" />
 
         <ImageButton
             android:id="@+id/btnReelsConfigClose"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
             android:background="?android:attr/selectableItemBackgroundBorderless"
             android:src="@android:drawable/ic_menu_close_clear_cancel"
-            app:tint="#FFFFFF"
+            app:tint="#8E8E93"
             android:contentDescription="Close" />
     </LinearLayout>
 
-    <!-- Reel Count Wheel Card (Alarmy Image 7 style without level slider) -->
-    <com.google.android.material.card.MaterialCardView
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="24dp"
-        app:cardBackgroundColor="#1E2330"
-        app:cardCornerRadius="18dp"
-        app:strokeWidth="0dp">
+        android:layout_marginTop="20dp"
+        android:background="@drawable/bg_code_box"
+        android:gravity="center"
+        android:orientation="horizontal"
+        android:paddingVertical="16dp">
 
-        <LinearLayout
-            android:layout_width="match_parent"
+        <NumberPicker
+            android:id="@+id/npReelCount"
+            android:layout_width="wrap_content"
+            android:layout_height="150dp" />
+
+        <TextView
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:gravity="center"
-            android:orientation="horizontal"
-            android:paddingVertical="16dp">
+            android:layout_marginStart="20dp"
+            android:text="reels"
+            android:textColor="#FFFFFF"
+            android:textSize="@dimen/text_row_title"
+            android:fontFamily="sans-serif-medium" />
+    </LinearLayout>
 
-            <NumberPicker
-                android:id="@+id/npReelCount"
-                android:layout_width="wrap_content"
-                android:layout_height="150dp" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="20dp"
-                android:text="reels"
-                android:textColor="#FFFFFF"
-                android:textSize="18sp"
-                android:fontFamily="sans-serif-medium" />
-        </LinearLayout>
-    </com.google.android.material.card.MaterialCardView>
-
-    <!-- Complete White Pill Button (Alarmy Image 7) -->
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnReelsConfigComplete"
         android:layout_width="match_parent"
-        android:layout_height="54dp"
-        android:layout_marginTop="24dp"
-        android:backgroundTint="#FFFFFF"
+        android:layout_height="@dimen/btn_cta_height"
+        android:layout_marginTop="20dp"
+        android:backgroundTint="#FF453A"
         android:text="Complete"
         android:textAllCaps="false"
-        android:textColor="#0D0F14"
-        android:textSize="16sp"
+        android:textColor="#FFFFFF"
+        android:textSize="@dimen/text_row_title"
         android:textStyle="bold"
-        app:cornerRadius="16dp" />
+        app:cornerRadius="14dp" />
 
 </LinearLayout>

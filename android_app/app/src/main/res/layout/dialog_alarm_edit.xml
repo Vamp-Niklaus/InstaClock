@@ -6,9 +6,10 @@
     android:layout_height="match_parent"
     android:fitsSystemWindows="true"
     android:orientation="vertical"
-    android:background="#0D0F14">
+    android:gravity="center_horizontal"
+    android:background="#000000">
 
-    <!-- Top Header Bar (Alarmy Image 4) -->
+    <!-- Top Navigation Bar -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -24,7 +25,7 @@
             android:layout_height="40dp"
             android:background="?android:attr/selectableItemBackgroundBorderless"
             android:src="@android:drawable/ic_menu_close_clear_cancel"
-            app:tint="#FFFFFF"
+            app:tint="#8E8E93"
             android:contentDescription="Cancel" />
 
         <TextView
@@ -32,9 +33,9 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="Wake-up alarm"
+            android:text="Edit Alarm"
             android:textColor="#FFFFFF"
-            android:textSize="18sp"
+            android:textSize="@dimen/text_sheet_title"
             android:fontFamily="sans-serif-medium"
             android:gravity="center" />
 
@@ -46,255 +47,263 @@
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1">
+        android:layout_weight="1"
+        android:scrollbars="none">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
             android:orientation="vertical"
-            android:paddingHorizontal="18dp"
+            android:paddingHorizontal="@dimen/screen_padding_h"
             android:paddingBottom="24dp">
 
-            <!-- Label Row (☀️ Alarm name + pencil) -->
             <LinearLayout
+                android:id="@+id/editContentContainer"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:layout_marginTop="6dp"
-                android:paddingHorizontal="4dp">
+                android:orientation="vertical">
 
+                <!-- Countdown Header -->
                 <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="☀️ "
-                    android:textSize="22sp" />
-
-                <EditText
-                    android:id="@+id/etAlarmLabel"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:background="@null"
-                    android:hint="Alarm name"
-                    android:textColor="#FFFFFF"
-                    android:textColorHint="#64748B"
-                    android:textSize="17sp"
-                    android:inputType="textCapSentences"
-                    android:maxLines="1" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="✏️"
-                    android:textSize="15sp" />
-            </LinearLayout>
-
-            <!-- Countdown Subtitle -->
-            <TextView
-                android:id="@+id/tvEditRingCountdown"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
-                android:gravity="center"
-                android:text="Ring in 14 hr. 30 min"
-                android:textColor="#CBD5E1"
-                android:textSize="14sp" />
-
-            <!-- Custom Alarmy-Style 3-Wheel Time Picker -->
-            <FrameLayout
-                android:layout_width="match_parent"
-                android:layout_height="180dp"
-                android:layout_marginTop="8dp"
-                android:paddingHorizontal="12dp">
-
-                <!-- Center Highlight Pill -->
-                <View
+                    android:id="@+id/tvEditRingCountdown"
                     android:layout_width="match_parent"
-                    android:layout_height="52dp"
-                    android:layout_gravity="center"
-                    android:background="@drawable/bg_dark_pill" />
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
                     android:gravity="center"
-                    android:orientation="horizontal">
+                    android:text="Ring in 14 hr. 30 min"
+                    android:textColor="#8E8E93"
+                    android:textSize="@dimen/text_row_sub" />
 
-                    <NumberPicker
-                        android:id="@+id/npHour"
-                        android:layout_width="76dp"
+                <!-- Wheel Time Picker -->
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/wheel_height"
+                    android:layout_marginTop="8dp">
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="52dp"
+                        android:layout_gravity="center"
+                        android:background="@drawable/bg_dark_pill" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
                         android:layout_height="match_parent"
-                        android:theme="@style/Theme.Instalarm" />
+                        android:gravity="center"
+                        android:orientation="horizontal">
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginHorizontal="6dp"
-                        android:text=":"
-                        android:textColor="#FFFFFF"
-                        android:textSize="28sp"
-                        android:textStyle="bold" />
+                        <NumberPicker
+                            android:id="@+id/npHour"
+                            android:layout_width="76dp"
+                            android:layout_height="match_parent"
+                            android:theme="@style/Theme.Instalarm" />
 
-                    <NumberPicker
-                        android:id="@+id/npMinute"
-                        android:layout_width="76dp"
-                        android:layout_height="match_parent"
-                        android:theme="@style/Theme.Instalarm" />
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginHorizontal="6dp"
+                            android:text=":"
+                            android:textColor="#FFFFFF"
+                            android:textSize="28sp"
+                            android:textStyle="bold" />
 
-                    <NumberPicker
-                        android:id="@+id/npAmPm"
-                        android:layout_width="76dp"
-                        android:layout_height="match_parent"
-                        android:layout_marginStart="12dp"
-                        android:theme="@style/Theme.Instalarm" />
-                </LinearLayout>
-            </FrameLayout>
+                        <NumberPicker
+                            android:id="@+id/npMinute"
+                            android:layout_width="76dp"
+                            android:layout_height="match_parent"
+                            android:theme="@style/Theme.Instalarm" />
 
-            <!-- Repeat Section (Daily + Checkbox + S M T W T F S) -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:orientation="horizontal"
-                android:gravity="center_vertical">
+                        <NumberPicker
+                            android:id="@+id/npAmPm"
+                            android:layout_width="76dp"
+                            android:layout_height="match_parent"
+                            android:layout_marginStart="12dp"
+                            android:theme="@style/Theme.Instalarm" />
+                    </LinearLayout>
+                </FrameLayout>
 
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Daily"
-                    android:textColor="#FFFFFF"
-                    android:textSize="15sp" />
-
-                <CheckBox
-                    android:id="@+id/cbDaily"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:buttonTint="#38BDF8"
-                    android:checked="false" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Daily"
-                    android:textColor="#FFFFFF"
-                    android:textSize="14sp" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center"
-                android:layout_marginTop="8dp">
-
-                <ToggleButton
-                    android:id="@+id/btnDaySun"
-                    android:layout_width="0dp"
-                    android:layout_height="44dp"
-                    android:layout_weight="1"
-                    android:textOn="S"
-                    android:textOff="S"
-                    android:background="@drawable/selector_day_circle_bg"
-                    android:textColor="@color/selector_day_text_color"
-                    android:textSize="13sp"
-                    android:textStyle="bold"
-                    android:layout_margin="3dp" />
-
-                <ToggleButton
-                    android:id="@+id/btnDayMon"
-                    android:layout_width="0dp"
-                    android:layout_height="44dp"
-                    android:layout_weight="1"
-                    android:textOn="M"
-                    android:textOff="M"
-                    android:background="@drawable/selector_day_circle_bg"
-                    android:textColor="@color/selector_day_text_color"
-                    android:textSize="13sp"
-                    android:textStyle="bold"
-                    android:layout_margin="3dp" />
-
-                <ToggleButton
-                    android:id="@+id/btnDayTue"
-                    android:layout_width="0dp"
-                    android:layout_height="44dp"
-                    android:layout_weight="1"
-                    android:textOn="T"
-                    android:textOff="T"
-                    android:background="@drawable/selector_day_circle_bg"
-                    android:textColor="@color/selector_day_text_color"
-                    android:textSize="13sp"
-                    android:textStyle="bold"
-                    android:layout_margin="3dp" />
-
-                <ToggleButton
-                    android:id="@+id/btnDayWed"
-                    android:layout_width="0dp"
-                    android:layout_height="44dp"
-                    android:layout_weight="1"
-                    android:textOn="W"
-                    android:textOff="W"
-                    android:background="@drawable/selector_day_circle_bg"
-                    android:textColor="@color/selector_day_text_color"
-                    android:textSize="13sp"
-                    android:textStyle="bold"
-                    android:layout_margin="3dp" />
-
-                <ToggleButton
-                    android:id="@+id/btnDayThu"
-                    android:layout_width="0dp"
-                    android:layout_height="44dp"
-                    android:layout_weight="1"
-                    android:textOn="T"
-                    android:textOff="T"
-                    android:background="@drawable/selector_day_circle_bg"
-                    android:textColor="@color/selector_day_text_color"
-                    android:textSize="13sp"
-                    android:textStyle="bold"
-                    android:layout_margin="3dp" />
-
-                <ToggleButton
-                    android:id="@+id/btnDayFri"
-                    android:layout_width="0dp"
-                    android:layout_height="44dp"
-                    android:layout_weight="1"
-                    android:textOn="F"
-                    android:textOff="F"
-                    android:background="@drawable/selector_day_circle_bg"
-                    android:textColor="@color/selector_day_text_color"
-                    android:textSize="13sp"
-                    android:textStyle="bold"
-                    android:layout_margin="3dp" />
-
-                <ToggleButton
-                    android:id="@+id/btnDaySat"
-                    android:layout_width="0dp"
-                    android:layout_height="44dp"
-                    android:layout_weight="1"
-                    android:textOn="S"
-                    android:textOff="S"
-                    android:background="@drawable/selector_day_circle_bg"
-                    android:textColor="@color/selector_day_text_color"
-                    android:textSize="13sp"
-                    android:textStyle="bold"
-                    android:layout_margin="3dp" />
-            </LinearLayout>
-
-            <!-- Wake-Up Mission Card (Alarmy Image 4 & 5) -->
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
-                app:cardBackgroundColor="#151821"
-                app:cardCornerRadius="20dp"
-                app:strokeWidth="0dp">
-
+                <!-- Grouped Label + Repeat Card -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/bg_card_surface"
                     android:orientation="vertical"
-                    android:padding="18dp">
+                    android:padding="@dimen/card_padding">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Label"
+                            android:textColor="#8E8E93"
+                            android:textSize="@dimen/text_row_title"
+                            android:layout_marginEnd="16dp" />
+
+                        <EditText
+                            android:id="@+id/etAlarmLabel"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:background="@null"
+                            android:gravity="end"
+                            android:hint="Alarm"
+                            android:textColor="#FFFFFF"
+                            android:textColorHint="#636366"
+                            android:textSize="@dimen/text_row_title"
+                            android:inputType="textCapSentences"
+                            android:maxLines="1" />
+                    </LinearLayout>
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginVertical="12dp"
+                        android:background="#2C2C2E" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Repeat"
+                            android:textColor="#8E8E93"
+                            android:textSize="@dimen/text_row_title" />
+
+                        <CheckBox
+                            android:id="@+id/cbDaily"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:buttonTint="#0A84FF"
+                            android:checked="false" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Every day"
+                            android:textColor="#FFFFFF"
+                            android:textSize="@dimen/text_row_sub" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center"
+                        android:layout_marginTop="10dp">
+
+                        <ToggleButton
+                            android:id="@+id/btnDaySun"
+                            android:layout_width="0dp"
+                            android:layout_height="44dp"
+                            android:layout_weight="1"
+                            android:textOn="S"
+                            android:textOff="S"
+                            android:background="@drawable/selector_day_circle_bg"
+                            android:textColor="@color/selector_day_text_color"
+                            android:textSize="13sp"
+                            android:textStyle="bold"
+                            android:layout_margin="3dp" />
+
+                        <ToggleButton
+                            android:id="@+id/btnDayMon"
+                            android:layout_width="0dp"
+                            android:layout_height="44dp"
+                            android:layout_weight="1"
+                            android:textOn="M"
+                            android:textOff="M"
+                            android:background="@drawable/selector_day_circle_bg"
+                            android:textColor="@color/selector_day_text_color"
+                            android:textSize="13sp"
+                            android:textStyle="bold"
+                            android:layout_margin="3dp" />
+
+                        <ToggleButton
+                            android:id="@+id/btnDayTue"
+                            android:layout_width="0dp"
+                            android:layout_height="44dp"
+                            android:layout_weight="1"
+                            android:textOn="T"
+                            android:textOff="T"
+                            android:background="@drawable/selector_day_circle_bg"
+                            android:textColor="@color/selector_day_text_color"
+                            android:textSize="13sp"
+                            android:textStyle="bold"
+                            android:layout_margin="3dp" />
+
+                        <ToggleButton
+                            android:id="@+id/btnDayWed"
+                            android:layout_width="0dp"
+                            android:layout_height="44dp"
+                            android:layout_weight="1"
+                            android:textOn="W"
+                            android:textOff="W"
+                            android:background="@drawable/selector_day_circle_bg"
+                            android:textColor="@color/selector_day_text_color"
+                            android:textSize="13sp"
+                            android:textStyle="bold"
+                            android:layout_margin="3dp" />
+
+                        <ToggleButton
+                            android:id="@+id/btnDayThu"
+                            android:layout_width="0dp"
+                            android:layout_height="44dp"
+                            android:layout_weight="1"
+                            android:textOn="T"
+                            android:textOff="T"
+                            android:background="@drawable/selector_day_circle_bg"
+                            android:textColor="@color/selector_day_text_color"
+                            android:textSize="13sp"
+                            android:textStyle="bold"
+                            android:layout_margin="3dp" />
+
+                        <ToggleButton
+                            android:id="@+id/btnDayFri"
+                            android:layout_width="0dp"
+                            android:layout_height="44dp"
+                            android:layout_weight="1"
+                            android:textOn="F"
+                            android:textOff="F"
+                            android:background="@drawable/selector_day_circle_bg"
+                            android:textColor="@color/selector_day_text_color"
+                            android:textSize="13sp"
+                            android:textStyle="bold"
+                            android:layout_margin="3dp" />
+
+                        <ToggleButton
+                            android:id="@+id/btnDaySat"
+                            android:layout_width="0dp"
+                            android:layout_height="44dp"
+                            android:layout_weight="1"
+                            android:textOn="S"
+                            android:textOff="S"
+                            android:background="@drawable/selector_day_circle_bg"
+                            android:textColor="@color/selector_day_text_color"
+                            android:textSize="13sp"
+                            android:textStyle="bold"
+                            android:layout_margin="3dp" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- Wake-Up Mission Card -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:background="@drawable/bg_card_surface"
+                    android:orientation="vertical"
+                    android:padding="@dimen/card_padding">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -306,39 +315,37 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Wake-up mission"
+                            android:text="Missions"
                             android:textColor="#FFFFFF"
-                            android:textSize="16sp"
+                            android:textSize="@dimen/text_row_title"
                             android:fontFamily="sans-serif-medium" />
 
                         <TextView
                             android:id="@+id/tvMissionCountBadge"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="1/1"
-                            android:textColor="#94A3B8"
-                            android:textSize="14sp" />
+                            android:text="1/3"
+                            android:textColor="#8E8E93"
+                            android:textSize="@dimen/text_row_sub"
+                            android:typeface="monospace" />
                     </LinearLayout>
 
-                    <!-- 3 Mission Slots (Max 3, Alarmy Image 4 style) -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="14dp"
-                        android:orientation="horizontal"
-                        android:gravity="start">
+                        android:layout_marginTop="12dp"
+                        android:orientation="horizontal">
 
-                        <!-- Slot 1 -->
                         <com.google.android.material.card.MaterialCardView
                             android:id="@+id/cardMissionSlot1"
                             android:layout_width="0dp"
-                            android:layout_height="80dp"
+                            android:layout_height="@dimen/mission_slot_height"
                             android:layout_weight="1"
-                            android:layout_marginEnd="8dp"
-                            app:cardBackgroundColor="#1E2330"
-                            app:cardCornerRadius="16dp"
-                            app:strokeColor="#2D3748"
-                            app:strokeWidth="1dp">
+                            android:layout_marginEnd="6dp"
+                            app:cardBackgroundColor="#2C2C2E"
+                            app:cardCornerRadius="14dp"
+                            app:cardElevation="0dp"
+                            app:strokeWidth="0dp">
 
                             <LinearLayout
                                 android:layout_width="match_parent"
@@ -351,34 +358,34 @@
                                     android:id="@+id/tvMissionSlot1Icon"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="📸"
+                                    android:text="+"
                                     android:textColor="#FFFFFF"
-                                    android:textSize="22sp" />
+                                    android:textSize="@dimen/text_title_lg"
+                                    android:typeface="monospace" />
 
                                 <TextView
                                     android:id="@+id/tvMissionSlot1Label"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:layout_marginTop="2dp"
-                                    android:text="10 Reels"
-                                    android:textColor="#E2E8F0"
-                                    android:textSize="11sp"
+                                    android:layout_marginTop="4dp"
+                                    android:text=""
+                                    android:textColor="#8E8E93"
+                                    android:textSize="@dimen/text_section_header"
                                     android:gravity="center"
                                     android:maxLines="1" />
                             </LinearLayout>
                         </com.google.android.material.card.MaterialCardView>
 
-                        <!-- Slot 2 -->
                         <com.google.android.material.card.MaterialCardView
                             android:id="@+id/cardMissionSlot2"
                             android:layout_width="0dp"
-                            android:layout_height="80dp"
+                            android:layout_height="@dimen/mission_slot_height"
                             android:layout_weight="1"
-                            android:layout_marginHorizontal="4dp"
-                            app:cardBackgroundColor="#1A1E29"
-                            app:cardCornerRadius="16dp"
-                            app:strokeColor="#252B3B"
-                            app:strokeWidth="1dp">
+                            android:layout_marginHorizontal="3dp"
+                            app:cardBackgroundColor="#2C2C2E"
+                            app:cardCornerRadius="14dp"
+                            app:cardElevation="0dp"
+                            app:strokeWidth="0dp">
 
                             <LinearLayout
                                 android:layout_width="match_parent"
@@ -392,33 +399,33 @@
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="+"
-                                    android:textColor="#64748B"
-                                    android:textSize="22sp" />
+                                    android:textColor="#636366"
+                                    android:textSize="@dimen/text_title_lg"
+                                    android:typeface="monospace" />
 
                                 <TextView
                                     android:id="@+id/tvMissionSlot2Label"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:layout_marginTop="2dp"
+                                    android:layout_marginTop="4dp"
                                     android:text=""
-                                    android:textColor="#E2E8F0"
-                                    android:textSize="11sp"
+                                    android:textColor="#8E8E93"
+                                    android:textSize="@dimen/text_section_header"
                                     android:gravity="center"
                                     android:maxLines="1" />
                             </LinearLayout>
                         </com.google.android.material.card.MaterialCardView>
 
-                        <!-- Slot 3 -->
                         <com.google.android.material.card.MaterialCardView
                             android:id="@+id/cardMissionSlot3"
                             android:layout_width="0dp"
-                            android:layout_height="80dp"
+                            android:layout_height="@dimen/mission_slot_height"
                             android:layout_weight="1"
-                            android:layout_marginStart="8dp"
-                            app:cardBackgroundColor="#1A1E29"
-                            app:cardCornerRadius="16dp"
-                            app:strokeColor="#252B3B"
-                            app:strokeWidth="1dp">
+                            android:layout_marginStart="6dp"
+                            app:cardBackgroundColor="#2C2C2E"
+                            app:cardCornerRadius="14dp"
+                            app:cardElevation="0dp"
+                            app:strokeWidth="0dp">
 
                             <LinearLayout
                                 android:layout_width="match_parent"
@@ -432,64 +439,48 @@
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="+"
-                                    android:textColor="#64748B"
-                                    android:textSize="22sp" />
+                                    android:textColor="#636366"
+                                    android:textSize="@dimen/text_title_lg"
+                                    android:typeface="monospace" />
 
                                 <TextView
                                     android:id="@+id/tvMissionSlot3Label"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:layout_marginTop="2dp"
+                                    android:layout_marginTop="4dp"
                                     android:text=""
-                                    android:textColor="#E2E8F0"
-                                    android:textSize="11sp"
+                                    android:textColor="#8E8E93"
+                                    android:textSize="@dimen/text_section_header"
                                     android:gravity="center"
                                     android:maxLines="1" />
                             </LinearLayout>
                         </com.google.android.material.card.MaterialCardView>
                     </LinearLayout>
                 </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
 
-            <!-- Alarm Sound Section (Alarmy Image 5) -->
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:layout_marginStart="4dp"
-                android:text="Alarm sound"
-                android:textColor="#94A3B8"
-                android:textSize="13sp" />
-
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                app:cardBackgroundColor="#151821"
-                app:cardCornerRadius="20dp"
-                app:strokeWidth="0dp">
-
+                <!-- Grouped Sound, Vibration & Snooze Card -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="18dp">
+                    android:layout_marginTop="16dp"
+                    android:background="@drawable/bg_card_surface"
+                    android:orientation="vertical">
 
-                    <!-- Sound Row -->
                     <LinearLayout
                         android:id="@+id/btnSelectSound"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:minHeight="@dimen/row_min_height"
                         android:orientation="horizontal"
                         android:gravity="center_vertical"
-                        android:paddingVertical="6dp"
+                        android:padding="@dimen/card_padding"
                         android:clickable="true"
                         android:focusable="true">
 
                         <TextView
                             android:id="@+id/btnPreviewDialogSound"
-                            android:layout_width="44dp"
-                            android:layout_height="44dp"
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
                             android:background="@drawable/bg_dark_pill"
                             android:gravity="center"
                             android:text="▶"
@@ -508,17 +499,17 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Sound track"
-                                android:textColor="#8E97A6"
-                                android:textSize="12sp" />
+                                android:text="Sound"
+                                android:textColor="#FFFFFF"
+                                android:textSize="@dimen/text_row_title" />
 
                             <TextView
                                 android:id="@+id/tvSelectedSound"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="Default alarm"
-                                android:textColor="#FFFFFF"
-                                android:textSize="15sp"
+                                android:textColor="#8E8E93"
+                                android:textSize="@dimen/text_row_sub"
                                 android:maxLines="1"
                                 android:ellipsize="end" />
                         </LinearLayout>
@@ -526,27 +517,33 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Change ›"
-                            android:textColor="#38BDF8"
-                            android:textSize="13sp" />
+                            android:text="›"
+                            android:textColor="#636366"
+                            android:textSize="22sp" />
                     </LinearLayout>
 
-                    <!-- Vibration Switch -->
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginStart="@dimen/card_padding"
+                        android:background="#2C2C2E" />
+
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:minHeight="@dimen/row_min_height"
                         android:orientation="horizontal"
                         android:gravity="center_vertical"
-                        android:layout_marginTop="10dp"
-                        android:paddingVertical="4dp">
+                        android:paddingHorizontal="@dimen/card_padding"
+                        android:paddingVertical="10dp">
 
                         <TextView
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="📳  Vibration"
+                            android:text="Vibration"
                             android:textColor="#FFFFFF"
-                            android:textSize="15sp" />
+                            android:textSize="@dimen/text_row_title" />
 
                         <com.google.android.material.switchmaterial.SwitchMaterial
                             android:id="@+id/switchVibrate"
@@ -557,15 +554,20 @@
                             app:trackTint="@color/switch_track_selector" />
                     </LinearLayout>
 
-                    <!-- Snooze Duration -->
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginStart="@dimen/card_padding"
+                        android:background="#2C2C2E" />
+
                     <LinearLayout
                         android:id="@+id/btnSelectSnoozeDuration"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:minHeight="@dimen/row_min_height"
                         android:orientation="horizontal"
                         android:gravity="center_vertical"
-                        android:layout_marginTop="10dp"
-                        android:paddingVertical="6dp"
+                        android:padding="@dimen/card_padding"
                         android:clickable="true"
                         android:focusable="true">
 
@@ -575,48 +577,49 @@
                             android:layout_weight="1"
                             android:text="Snooze"
                             android:textColor="#FFFFFF"
-                            android:textSize="15sp" />
+                            android:textSize="@dimen/text_row_title" />
 
                         <TextView
                             android:id="@+id/tvSelectedSnooze"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="5 minutes"
-                            android:textColor="#94A3B8"
-                            android:textSize="14sp"
-                            android:layout_marginEnd="6dp" />
+                            android:text="5 min"
+                            android:textColor="#8E8E93"
+                            android:textSize="@dimen/text_row_sub"
+                            android:layout_marginEnd="8dp" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="›"
-                            android:textColor="#94A3B8"
+                            android:textColor="#636366"
                             android:textSize="22sp" />
                     </LinearLayout>
                 </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
+            </LinearLayout>
         </LinearLayout>
     </ScrollView>
 
-    <!-- Sticky Bottom Red Save Button (Alarmy Image 4 & 5) -->
+    <!-- Bottom Sticky Save CTA -->
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="#0D0F14"
-        android:paddingHorizontal="18dp"
+        android:background="#000000"
+        android:paddingHorizontal="@dimen/screen_padding_h"
         android:paddingTop="8dp"
-        android:paddingBottom="20dp">
+        android:paddingBottom="18dp">
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSaveAlarmBottom"
             android:layout_width="match_parent"
-            android:layout_height="54dp"
-            android:backgroundTint="#FF4757"
+            android:layout_height="@dimen/btn_cta_height"
+            android:layout_gravity="center_horizontal"
+            android:backgroundTint="#FF453A"
             android:text="Save"
             android:textAllCaps="false"
             android:textColor="#FFFFFF"
-            android:textSize="16sp"
+            android:textSize="@dimen/text_row_title"
             android:textStyle="bold"
-            app:cornerRadius="16dp" />
+            app:cornerRadius="14dp" />
     </FrameLayout>
 </LinearLayout>

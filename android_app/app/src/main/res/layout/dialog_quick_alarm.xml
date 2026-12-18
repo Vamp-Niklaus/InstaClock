@@ -5,10 +5,10 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:background="#181C24"
+    android:background="#1C1C1E"
     android:paddingHorizontal="20dp"
-    android:paddingTop="20dp"
-    android:paddingBottom="28dp">
+    android:paddingTop="18dp"
+    android:paddingBottom="24dp">
 
     <!-- Header -->
     <LinearLayout
@@ -18,34 +18,34 @@
         android:orientation="horizontal">
 
         <View
-            android:layout_width="36dp"
-            android:layout_height="36dp" />
+            android:layout_width="40dp"
+            android:layout_height="40dp" />
 
         <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:gravity="center"
-            android:text="Quick alarm"
+            android:text="Quick Alarm"
             android:textColor="#FFFFFF"
-            android:textSize="18sp"
+            android:textSize="@dimen/text_sheet_title"
             android:fontFamily="sans-serif-medium" />
 
         <ImageButton
             android:id="@+id/btnQuickAlarmClose"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
             android:background="?android:attr/selectableItemBackgroundBorderless"
             android:src="@android:drawable/ic_menu_close_clear_cancel"
-            app:tint="#FFFFFF"
+            app:tint="#8E8E93"
             android:contentDescription="Close" />
     </LinearLayout>
 
-    <!-- + 0m Reset Row -->
+    <!-- + 0m Display -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="24dp"
+        android:layout_marginTop="18dp"
         android:gravity="center"
         android:orientation="horizontal">
 
@@ -53,7 +53,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="+ "
-            android:textColor="#64748B"
+            android:textColor="#636366"
             android:textSize="28sp" />
 
         <TextView
@@ -62,17 +62,17 @@
             android:layout_height="wrap_content"
             android:text="0"
             android:textColor="#FFFFFF"
-            android:textSize="48sp"
-            android:fontFamily="sans-serif-medium" />
+            android:textSize="52sp"
+            android:fontFamily="sans-serif-light" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="m"
-            android:textColor="#FFFFFF"
-            android:textSize="26sp"
-            android:layout_marginStart="2dp"
-            android:layout_marginTop="6dp" />
+            android:textColor="#8E8E93"
+            android:textSize="24sp"
+            android:layout_marginStart="3dp"
+            android:layout_marginTop="8dp" />
 
         <ImageButton
             android:id="@+id/btnQuickReset"
@@ -81,7 +81,7 @@
             android:layout_marginStart="12dp"
             android:background="?android:attr/selectableItemBackgroundBorderless"
             android:src="@android:drawable/ic_menu_rotate"
-            app:tint="#94A3B8"
+            app:tint="#8E8E93"
             android:contentDescription="Reset" />
     </LinearLayout>
 
@@ -89,199 +89,211 @@
         android:id="@+id/tvQuickRingAt"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
+        android:layout_marginTop="4dp"
         android:gravity="center"
         android:text="Ring at 06:30 pm"
-        android:textColor="#94A3B8"
-        android:textSize="14sp" />
+        android:textColor="#8E8E93"
+        android:textSize="@dimen/text_row_sub" />
 
-    <!-- 2x3 Preset Grid -->
+    <!-- Preset Grid -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="24dp"
+        android:layout_marginTop="20dp"
         android:orientation="horizontal">
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnQuick1m"
             android:layout_width="0dp"
-            android:layout_height="54dp"
+            android:layout_height="48dp"
             android:layout_weight="1"
-            android:layout_marginEnd="8dp"
-            android:backgroundTint="#252A36"
+            android:layout_marginEnd="6dp"
+            android:backgroundTint="#2C2C2E"
             android:text="1 min"
             android:textAllCaps="false"
             android:textColor="#FFFFFF"
-            android:textSize="14sp"
+            android:textSize="@dimen/text_row_sub"
             app:cornerRadius="12dp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnQuick5m"
             android:layout_width="0dp"
-            android:layout_height="54dp"
+            android:layout_height="48dp"
             android:layout_weight="1"
             android:layout_marginHorizontal="4dp"
-            android:backgroundTint="#252A36"
+            android:backgroundTint="#2C2C2E"
             android:text="5 min"
             android:textAllCaps="false"
             android:textColor="#FFFFFF"
-            android:textSize="14sp"
+            android:textSize="@dimen/text_row_sub"
             app:cornerRadius="12dp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnQuick10m"
             android:layout_width="0dp"
-            android:layout_height="54dp"
+            android:layout_height="48dp"
             android:layout_weight="1"
-            android:layout_marginStart="8dp"
-            android:backgroundTint="#252A36"
+            android:layout_marginStart="6dp"
+            android:backgroundTint="#2C2C2E"
             android:text="10 min"
             android:textAllCaps="false"
             android:textColor="#FFFFFF"
-            android:textSize="14sp"
+            android:textSize="@dimen/text_row_sub"
             app:cornerRadius="12dp" />
     </LinearLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
+        android:layout_marginTop="8dp"
         android:orientation="horizontal">
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnQuick15m"
             android:layout_width="0dp"
-            android:layout_height="54dp"
+            android:layout_height="48dp"
             android:layout_weight="1"
-            android:layout_marginEnd="8dp"
-            android:backgroundTint="#252A36"
+            android:layout_marginEnd="6dp"
+            android:backgroundTint="#2C2C2E"
             android:text="15 min"
             android:textAllCaps="false"
             android:textColor="#FFFFFF"
-            android:textSize="14sp"
+            android:textSize="@dimen/text_row_sub"
             app:cornerRadius="12dp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnQuick30m"
             android:layout_width="0dp"
-            android:layout_height="54dp"
+            android:layout_height="48dp"
             android:layout_weight="1"
             android:layout_marginHorizontal="4dp"
-            android:backgroundTint="#252A36"
+            android:backgroundTint="#2C2C2E"
             android:text="30 min"
             android:textAllCaps="false"
             android:textColor="#FFFFFF"
-            android:textSize="14sp"
+            android:textSize="@dimen/text_row_sub"
             app:cornerRadius="12dp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnQuick60m"
             android:layout_width="0dp"
-            android:layout_height="54dp"
+            android:layout_height="48dp"
             android:layout_weight="1"
-            android:layout_marginStart="8dp"
-            android:backgroundTint="#252A36"
-            android:text="1 hours"
+            android:layout_marginStart="6dp"
+            android:backgroundTint="#2C2C2E"
+            android:text="1 hour"
             android:textAllCaps="false"
             android:textColor="#FFFFFF"
-            android:textSize="14sp"
+            android:textSize="@dimen/text_row_sub"
             app:cornerRadius="12dp" />
     </LinearLayout>
 
-    <!-- Alarm Sound Card -->
+    <!-- Sound & Vibrate Grouped -->
     <LinearLayout
-        android:id="@+id/rowQuickSound"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="24dp"
-        android:background="@drawable/bg_card_surface"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:padding="12dp">
-
-        <TextView
-            android:id="@+id/btnPreviewQuickSound"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:background="@drawable/bg_dark_pill"
-            android:gravity="center"
-            android:text="▶"
-            android:textColor="#FFFFFF"
-            android:textSize="13sp"
-            android:clickable="true"
-            android:focusable="true" />
+        android:layout_marginTop="20dp"
+        android:background="@drawable/bg_code_box"
+        android:orientation="vertical">
 
         <LinearLayout
-            android:layout_width="0dp"
+            android:id="@+id/rowQuickSound"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:layout_marginStart="12dp"
-            android:orientation="vertical">
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="12dp"
+            android:clickable="true"
+            android:focusable="true">
 
             <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Alarm sound"
-                android:textColor="#8E97A6"
-                android:textSize="12sp" />
-
-            <TextView
-                android:id="@+id/tvQuickSoundName"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Default alarm"
+                android:id="@+id/btnPreviewQuickSound"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:background="@drawable/bg_dark_pill"
+                android:gravity="center"
+                android:text="▶"
                 android:textColor="#FFFFFF"
-                android:textSize="15sp"
-                android:maxLines="1"
-                android:ellipsize="end" />
+                android:textSize="13sp"
+                android:clickable="true"
+                android:focusable="true" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="12dp"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Sound"
+                    android:textColor="#8E8E93"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/tvQuickSoundName"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Default alarm"
+                    android:textColor="#FFFFFF"
+                    android:textSize="@dimen/text_row_sub"
+                    android:maxLines="1"
+                    android:ellipsize="end" />
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="›"
+                android:textColor="#636366"
+                android:textSize="22sp" />
         </LinearLayout>
 
-        <TextView
-            android:layout_width="wrap_content"
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginStart="12dp"
+            android:background="#2C2C2E" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Change ›"
-            android:textColor="#38BDF8"
-            android:textSize="13sp"
-            android:paddingHorizontal="6dp" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="14dp"
+            android:paddingVertical="8dp">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Vibration"
+                android:textColor="#FFFFFF"
+                android:textSize="@dimen/text_row_title" />
+
+            <com.google.android.material.switchmaterial.SwitchMaterial
+                android:id="@+id/switchQuickVibrate"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:checked="true"
+                app:thumbTint="@color/switch_thumb_selector"
+                app:trackTint="@color/switch_track_selector" />
+        </LinearLayout>
     </LinearLayout>
 
-    <!-- Vibration Row -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
-
-        <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="📳  Vibration"
-            android:textColor="#FFFFFF"
-            android:textSize="15sp" />
-
-        <com.google.android.material.switchmaterial.SwitchMaterial
-            android:id="@+id/switchQuickVibrate"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:checked="true"
-            app:thumbTint="@color/switch_thumb_selector"
-            app:trackTint="@color/switch_track_selector" />
-    </LinearLayout>
-
-    <!-- Save Button -->
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnQuickSave"
         android:layout_width="match_parent"
-        android:layout_height="54dp"
-        android:layout_marginTop="24dp"
-        android:backgroundTint="#FF4757"
+        android:layout_height="@dimen/btn_cta_height"
+        android:layout_marginTop="20dp"
+        android:backgroundTint="#FF453A"
         android:text="Save"
         android:textAllCaps="false"
         android:textColor="#FFFFFF"
-        android:textSize="16sp"
+        android:textSize="@dimen/text_row_title"
         android:textStyle="bold"
-        app:cornerRadius="16dp" />
+        app:cornerRadius="14dp" />
 
 </LinearLayout>

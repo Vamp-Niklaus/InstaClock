@@ -5,9 +5,9 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:background="#141824"
+    android:background="#1C1C1E"
     android:paddingHorizontal="20dp"
-    android:paddingTop="20dp"
+    android:paddingTop="18dp"
     android:paddingBottom="24dp">
 
     <!-- Header -->
@@ -17,56 +17,40 @@
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
-        <LinearLayout
+        <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:orientation="vertical">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Alarm sound"
-                android:textColor="#FFFFFF"
-                android:textSize="18sp"
-                android:fontFamily="sans-serif-medium" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="Tap ▶ to preview using alarm audio"
-                android:textColor="#8E97A6"
-                android:textSize="12sp" />
-        </LinearLayout>
+            android:text="Alarm Sound"
+            android:textColor="#FFFFFF"
+            android:textSize="@dimen/text_sheet_title"
+            android:fontFamily="sans-serif-medium" />
 
         <ImageButton
             android:id="@+id/btnSoundPickerClose"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
             android:background="?android:attr/selectableItemBackgroundBorderless"
             android:src="@android:drawable/ic_menu_close_clear_cancel"
-            app:tint="#FFFFFF"
+            app:tint="#8E8E93"
             android:contentDescription="Close" />
     </LinearLayout>
 
-    <!-- Pick From Device Button -->
+    <!-- Add Custom Audio -->
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnPickAudioFromDevice"
         android:layout_width="match_parent"
-        android:layout_height="50dp"
-        android:layout_marginTop="16dp"
-        android:backgroundTint="#1E2638"
-        android:text="+ Add audio from File Manager"
+        android:layout_height="48dp"
+        android:layout_marginTop="14dp"
+        android:backgroundTint="#2C2C2E"
+        android:text="+ Add Audio File"
         android:textAllCaps="false"
-        android:textColor="#38BDF8"
-        android:textSize="14sp"
+        android:textColor="#0A84FF"
+        android:textSize="@dimen/text_row_sub"
         android:textStyle="bold"
-        app:cornerRadius="14dp"
-        app:strokeColor="#3338BDF8"
-        app:strokeWidth="1dp" />
+        app:cornerRadius="12dp" />
 
-    <!-- Scrollable Tracks List -->
+    <!-- Tracks List -->
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -80,18 +64,80 @@
             android:orientation="vertical" />
     </ScrollView>
 
-    <!-- Done Thumb CTA -->
+    <!-- Live Apple-Style Now Playing Scrub Bar -->
+    <LinearLayout
+        android:id="@+id/layoutSoundNowPlaying"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:background="@drawable/bg_code_box"
+        android:orientation="vertical"
+        android:padding="14dp"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/btnNowPlayingToggle"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:background="@drawable/bg_dark_pill"
+                android:gravity="center"
+                android:text="⏸"
+                android:textColor="#FFFFFF"
+                android:textSize="13sp"
+                android:clickable="true"
+                android:focusable="true" />
+
+            <TextView
+                android:id="@+id/tvNowPlayingTitle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="12dp"
+                android:text="Default alarm"
+                android:textColor="#FFFFFF"
+                android:textSize="@dimen/text_row_sub"
+                android:textStyle="bold"
+                android:maxLines="1"
+                android:ellipsize="end" />
+
+            <TextView
+                android:id="@+id/tvNowPlayingTime"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:text="0:00 / 0:00"
+                android:textColor="#8E8E93"
+                android:textSize="12sp"
+                android:typeface="monospace" />
+        </LinearLayout>
+
+        <SeekBar
+            android:id="@+id/sbNowPlayingProgress"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:progressTint="#FF453A"
+            android:thumbTint="#FFFFFF" />
+    </LinearLayout>
+
+    <!-- Done CTA -->
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnSoundPickerDone"
         android:layout_width="match_parent"
-        android:layout_height="52dp"
+        android:layout_height="@dimen/btn_cta_height"
         android:layout_marginTop="16dp"
-        android:backgroundTint="#FF4757"
+        android:backgroundTint="#FF453A"
         android:text="Done"
         android:textAllCaps="false"
         android:textColor="#FFFFFF"
-        android:textSize="16sp"
+        android:textSize="@dimen/text_row_title"
         android:textStyle="bold"
-        app:cornerRadius="16dp" />
+        app:cornerRadius="14dp" />
 
 </LinearLayout>

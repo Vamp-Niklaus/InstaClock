@@ -149,6 +149,15 @@ public class RingingActivity extends AppCompatActivity implements SensorEventLis
     }
 
     private void initViews() {
+        View ringingContainer = findViewById(R.id.ringingContentContainer);
+        if (ringingContainer != null && isTabletDevice()) {
+            float density = getResources().getDisplayMetrics().density;
+            android.view.ViewGroup.LayoutParams lp = ringingContainer.getLayoutParams();
+            if (lp != null) {
+                lp.width = (int) (680 * density);
+                ringingContainer.setLayoutParams(lp);
+            }
+        }
         tvRingingTime = findViewById(R.id.tvRingingTime);
         tvRingingDate = findViewById(R.id.tvRingingDate);
         tvRingingLabel = findViewById(R.id.tvRingingLabel);
@@ -221,19 +230,28 @@ public class RingingActivity extends AppCompatActivity implements SensorEventLis
         }
     }
 
+    private boolean isTabletDevice() {
+        return getResources().getConfiguration().smallestScreenWidthDp >= 600;
+    }
+
     private void setupDismissTask() {
         layoutMathTask.setVisibility(View.GONE);
         layoutShakeTask.setVisibility(View.GONE);
         if (layoutReelsTask != null) layoutReelsTask.setVisibility(View.GONE);
         if (layoutCodingTask != null) layoutCodingTask.setVisibility(View.GONE);
         if (layoutTaskCompleted != null) layoutTaskCompleted.setVisibility(View.GONE);
-        tvRingingTime.setTextSize(54f);
 
-        if (dismissTask.toLowerCase(Locale.US).startsWith("coding")) {
+        boolean isCoding = dismissTask.toLowerCase(Locale.US).startsWith("coding");
+        if (isTabletDevice()) {
+            tvRingingTime.setTextSize(isCoding ? 48f : 72f);
+        } else {
+            tvRingingTime.setTextSize(isCoding ? 36f : 54f);
+        }
+
+        if (isCoding) {
             isTaskCompleted = false;
             btnRingingDismiss.setEnabled(false);
             btnRingingDismiss.setAlpha(0.4f);
-            tvRingingTime.setTextSize(38f);
             if (layoutCodingTask != null) layoutCodingTask.setVisibility(View.VISIBLE);
 
             int targetCount = 5;
@@ -369,8 +387,8 @@ public class RingingActivity extends AppCompatActivity implements SensorEventLis
                 btn.setVisibility(View.VISIBLE);
                 btn.setEnabled(true);
                 btn.setText(letters[i] + ".  " + currentCodingQuestion.options.get(i));
-                btn.setBackgroundTintList(ColorStateList.valueOf(0xFF181D2B));
-                btn.setStrokeColor(ColorStateList.valueOf(0xFF2A3248));
+                btn.setBackgroundTintList(ColorStateList.valueOf(0xFF1C1C1E));
+                btn.setStrokeColor(ColorStateList.valueOf(0xFF2C2C2E));
             } else {
                 btn.setVisibility(View.GONE);
             }
@@ -581,7 +599,7 @@ public class RingingActivity extends AppCompatActivity implements SensorEventLis
 
         btnRingingDismiss.setEnabled(true);
         btnRingingDismiss.setAlpha(1.0f);
-        Toast.makeText(this, "Task completed! You can now dismiss the alarm.", Toast.LENGTH_SHORT).show();
+        onDismissClicked();
     }
 
     private void onSnoozeClicked() {

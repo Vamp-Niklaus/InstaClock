@@ -1,12 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.coordinatorlayout.widget.CoordinatorLayout 
+<androidx.coordinatorlayout.widget.CoordinatorLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:fitsSystemWindows="true"
-    android:background="@color/bg_dark">
+    android:background="#000000">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -18,9 +17,9 @@
             android:id="@+id/topAppBar"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            android:background="@color/bg_dark"
-            app:title="Alarm"
-            app:titleTextColor="@color/text_primary" />
+            android:background="#000000"
+            app:title="Alarms"
+            app:titleTextColor="#FFFFFF" />
 
         <!-- Main Content Area -->
         <FrameLayout
@@ -35,991 +34,1062 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:orientation="vertical"
+                android:gravity="center_horizontal"
                 android:visibility="visible">
 
-                <!-- Alarmy Style Upcoming Alarm Countdown Ticker -->
                 <LinearLayout
-                    android:id="@+id/layoutNextAlarmCountdown"
+                    android:id="@+id/alarmsContentContainer"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical"
-                    android:paddingHorizontal="20dp"
-                    android:paddingVertical="10dp"
-                    android:visibility="visible">
+                    android:layout_height="match_parent"
+                    android:orientation="vertical">
 
-                    <TextView
-                        android:id="@+id/tvNextAlarmCountdown"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="Ring in 14 hr. 30 min"
-                        android:textColor="#FFFFFF"
-                        android:textSize="17sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="›"
-                        android:textColor="#718096"
-                        android:textSize="22sp" />
-                </LinearLayout>
-
-                <!-- Exact Alarm Permission Banner -->
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/cardExactAlarmPermission"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_margin="16dp"
-                    android:visibility="gone"
-                    app:cardBackgroundColor="#2A1B1B"
-                    app:cardCornerRadius="12dp"
-                    app:strokeColor="#FF5252"
-                    app:strokeWidth="1dp">
-
+                    <!-- Upcoming Alarm Bar -->
                     <LinearLayout
+                        android:id="@+id/layoutNextAlarmCountdown"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:padding="16dp">
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:paddingHorizontal="@dimen/screen_padding_h"
+                        android:paddingVertical="10dp"
+                        android:visibility="visible">
 
                         <TextView
-                            android:layout_width="wrap_content"
+                            android:id="@+id/tvNextAlarmCountdown"
+                            android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:text="Exact Alarm Permission Required"
-                            android:textColor="#FF8A80"
-                            android:textSize="14sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:text="Without exact alarm permission, alarms cannot fire precisely on time. Tap to enable."
-                            android:textColor="@color/text_secondary"
-                            android:textSize="12sp" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnFixExactAlarmPermission"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            android:backgroundTint="#FF5252"
-                            android:text="Open Settings"
-                            android:textColor="#FFFFFF"
-                            android:textSize="12sp" />
+                            android:layout_weight="1"
+                            android:text="Ring in 14 hr. 30 min"
+                            android:textColor="#8E8E93"
+                            android:textSize="@dimen/text_row_title"
+                            android:fontFamily="sans-serif-medium" />
                     </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
 
-                <!-- Empty State -->
-                <TextView
-                    android:id="@+id/tvEmptyAlarms"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:gravity="center"
-                    android:text="No alarms set.\nTap + to add an alarm."
-                    android:textColor="@color/text_muted"
-                    android:textSize="16sp"
-                    android:visibility="gone" />
+                    <!-- Exact Alarm Permission Banner -->
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/cardExactAlarmPermission"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginHorizontal="@dimen/screen_padding_h"
+                        android:layout_marginVertical="8dp"
+                        android:visibility="gone"
+                        app:cardBackgroundColor="#241416"
+                        app:cardCornerRadius="@dimen/card_radius"
+                        app:cardElevation="0dp"
+                        app:strokeColor="#FF453A"
+                        app:strokeWidth="1dp">
 
-                <!-- Alarms RecyclerView -->
-                <androidx.recyclerview.widget.RecyclerView
-                    android:id="@+id/rvAlarms"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:clipToPadding="false"
-                    android:paddingTop="4dp"
-                    android:paddingBottom="88dp" />
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:gravity="center_vertical"
+                            android:padding="@dimen/card_padding">
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="Exact Alarms Off"
+                                    android:textColor="#FF6961"
+                                    android:textSize="@dimen/text_row_title"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:text="Required for on-time ringing"
+                                    android:textColor="#8E8E93"
+                                    android:textSize="@dimen/text_row_sub" />
+                            </LinearLayout>
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnFixExactAlarmPermission"
+                                android:layout_width="wrap_content"
+                                android:layout_height="40dp"
+                                android:backgroundTint="#FF453A"
+                                android:text="Enable"
+                                android:textAllCaps="false"
+                                android:textColor="#FFFFFF"
+                                android:textSize="13sp"
+                                app:cornerRadius="10dp" />
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <!-- Empty State -->
+                    <TextView
+                        android:id="@+id/tvEmptyAlarms"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:gravity="center"
+                        android:text="No Alarms"
+                        android:textColor="#636366"
+                        android:textSize="@dimen/text_title_lg"
+                        android:visibility="gone" />
+
+                    <!-- Alarms List -->
+                    <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/rvAlarms"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:clipToPadding="false"
+                        android:paddingTop="4dp"
+                        android:paddingBottom="96dp" />
+                </LinearLayout>
             </LinearLayout>
 
-            <!-- TAB 2: SETTINGS -->
+            <!-- TAB 2: APPLE-STYLE GROUPED SETTINGS -->
             <ScrollView
                 android:id="@+id/tabSettingsView"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
+                android:scrollbars="none"
                 android:visibility="gone">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:gravity="center_horizontal"
                     android:orientation="vertical"
-                    android:padding="16dp"
-                    android:paddingBottom="80dp">
-
-                    <!-- INSTAGRAM (Minimal Alarmy Style) -->
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Instagram"
-                        android:textColor="@color/accent_insta"
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
+                    android:paddingHorizontal="@dimen/screen_padding_h"
+                    android:paddingTop="8dp"
+                    android:paddingBottom="96dp">
 
                     <LinearLayout
-                        android:id="@+id/rowSettingInstagramStatus"
+                        android:id="@+id/settingsContentContainer"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:background="@drawable/bg_dark_pill"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:padding="16dp">
+                        android:orientation="vertical">
 
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:id="@+id/tvSettingInstaAppName"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Instagram App"
-                                android:textColor="@color/text_primary"
-                                android:textSize="15sp"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:id="@+id/tvSettingInstaAppStatus"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="2dp"
-                                android:text="Checking..."
-                                android:textColor="@color/text_secondary"
-                                android:textSize="13sp" />
-                        </LinearLayout>
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnOpenNativeInstaApp"
-                            android:layout_width="wrap_content"
-                            android:layout_height="36dp"
-                            android:backgroundTint="#232B3E"
-                            android:text="Open"
-                            android:textColor="#FFFFFF"
-                            android:textSize="12sp"
-                            app:cornerRadius="18dp" />
-                    </LinearLayout>
-
-                    <!-- Instagram Daily Limit -->
-                    <LinearLayout
-                        android:id="@+id/rowSettingInstaLimit"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:background="@drawable/bg_dark_pill"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:padding="16dp">
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Daily Usage Limit"
-                                android:textColor="@color/text_primary"
-                                android:textSize="15sp"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:id="@+id/tvSettingInstaLimitStatus"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="2dp"
-                                android:text="Off"
-                                android:textColor="@color/text_secondary"
-                                android:textSize="13sp" />
-                        </LinearLayout>
-
+                        <!-- SECTION 1: CODING & SYNC -->
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="›"
-                            android:textColor="@color/text_muted"
-                            android:textSize="22sp" />
-                    </LinearLayout>
-
-                    <!-- Lock Instagram Now -->
-                    <LinearLayout
-                        android:id="@+id/rowSettingInstaLockNow"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:background="@drawable/bg_dark_pill"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:padding="16dp">
+                            android:layout_marginStart="6dp"
+                            android:layout_marginTop="8dp"
+                            android:text="CODING &amp; SYNC"
+                            android:textColor="#8E8E93"
+                            android:textSize="@dimen/text_section_header"
+                            android:letterSpacing="0.06"
+                            android:textStyle="bold" />
 
                         <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Lock Instagram"
-                                android:textColor="@color/text_primary"
-                                android:textSize="15sp"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:id="@+id/tvSettingInstaLockStatus"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="2dp"
-                                android:text="Off • Editable only 6 AM – 10 AM when locked"
-                                android:textColor="@color/text_secondary"
-                                android:textSize="12sp" />
-                        </LinearLayout>
-
-                        <com.google.android.material.switchmaterial.SwitchMaterial
-                            android:id="@+id/switchSettingInstaLockNow"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            app:thumbTint="@color/switch_thumb_selector"
-                            app:trackTint="@color/switch_track_selector" />
-                    </LinearLayout>
-
-                    <!-- Security & Protection (Alarmy Style: media_1795599893306_56aa3498.jpg) -->
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="24dp"
-                        android:text="Cheat Prevention &amp; Protection"
-                        android:textColor="@color/accent_insta"
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
-
-                    <!-- Prevent power-off row -->
-                    <LinearLayout
-                        android:id="@+id/rowSettingPreventPowerOff"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:background="@drawable/bg_dark_pill"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:padding="16dp">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="🛡️ "
-                            android:textSize="22sp" />
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Prevent power-off"
-                                android:textColor="@color/text_primary"
-                                android:textSize="15sp"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:id="@+id/tvSettingPowerOffStatus"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="2dp"
-                                android:text="Disabled • Tap to configure"
-                                android:textColor="@color/text_secondary"
-                                android:textSize="13sp" />
-                        </LinearLayout>
-
-                        <com.google.android.material.switchmaterial.SwitchMaterial
-                            android:id="@+id/switchSettingPreventPowerOff"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            app:thumbTint="@color/switch_thumb_selector"
-                            app:trackTint="@color/switch_track_selector" />
-                    </LinearLayout>
-
-                    <!-- Prevent app uninstall row -->
-                    <LinearLayout
-                        android:id="@+id/rowSettingPreventUninstall"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:background="@drawable/bg_dark_pill"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:padding="16dp">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="🔒 "
-                            android:textSize="22sp" />
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Prevent app uninstall"
-                                android:textColor="@color/text_primary"
-                                android:textSize="15sp"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:id="@+id/tvSettingUninstallStatus"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="2dp"
-                                android:text="Device Admin protection"
-                                android:textColor="@color/text_secondary"
-                                android:textSize="13sp" />
-                        </LinearLayout>
-
-                        <com.google.android.material.switchmaterial.SwitchMaterial
-                            android:id="@+id/switchSettingPreventUninstall"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            app:thumbTint="@color/switch_thumb_selector"
-                            app:trackTint="@color/switch_track_selector" />
-                    </LinearLayout>
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="24dp"
-                        android:text="Alarm Defaults"
-                        android:textColor="@color/accent_insta"
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
-
-                    <!-- Default Snooze Duration -->
-                    <LinearLayout
-                        android:id="@+id/rowSettingSnooze"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:background="@drawable/bg_dark_pill"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:padding="16dp">
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Default Snooze Duration"
-                                android:textColor="@color/text_primary"
-                                android:textSize="15sp"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:id="@+id/tvSettingSnoozeValue"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="2dp"
-                                android:text="5 minutes"
-                                android:textColor="@color/text_secondary"
-                                android:textSize="13sp" />
-                        </LinearLayout>
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="›"
-                            android:textColor="@color/text_muted"
-                            android:textSize="22sp" />
-                    </LinearLayout>
-
-                    <!-- Sound & Volume Card (SKILL.md 8pt Grid + 60/30/10 Hierarchy) -->
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:background="@drawable/bg_card_surface"
-                        android:orientation="vertical"
-                        android:padding="16dp">
-
-                        <!-- Default Sound Row -->
-                        <LinearLayout
-                            android:id="@+id/rowSettingSound"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal"
-                            android:clickable="true"
-                            android:focusable="true">
+                            android:layout_marginTop="8dp"
+                            android:background="@drawable/bg_card_surface"
+                            android:orientation="vertical">
 
-                            <TextView
-                                android:id="@+id/btnPreviewDefaultSound"
-                                android:layout_width="44dp"
-                                android:layout_height="44dp"
-                                android:background="@drawable/bg_dark_pill"
-                                android:gravity="center"
-                                android:text="▶"
-                                android:textColor="#FFFFFF"
-                                android:textSize="13sp"
+                            <!-- Account Header Row -->
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal"
+                                android:padding="@dimen/card_padding">
+
+                                <TextView
+                                    android:id="@+id/tvAccountAvatar"
+                                    android:layout_width="40dp"
+                                    android:layout_height="40dp"
+                                    android:background="@drawable/bg_badge_cyan"
+                                    android:gravity="center"
+                                    android:text="G"
+                                    android:textColor="#38BDF8"
+                                    android:textSize="15sp"
+                                    android:textStyle="bold" />
+
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:layout_marginStart="12dp"
+                                    android:orientation="vertical">
+
+                                    <TextView
+                                        android:id="@+id/tvAccountEmail"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:text="Offline Mode"
+                                        android:textColor="#FFFFFF"
+                                        android:textSize="@dimen/text_row_title"
+                                        android:textStyle="bold"
+                                        android:maxLines="1"
+                                        android:ellipsize="end" />
+
+                                    <TextView
+                                        android:id="@+id/tvAccountSyncState"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="2dp"
+                                        android:text="Not signed in"
+                                        android:textColor="#8E8E93"
+                                        android:textSize="@dimen/text_row_sub" />
+                                </LinearLayout>
+
+                                <TextView
+                                    android:id="@+id/btnConfigBackendUrl"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="34dp"
+                                    android:background="@drawable/bg_dark_pill"
+                                    android:gravity="center"
+                                    android:paddingHorizontal="12dp"
+                                    android:text="Server"
+                                    android:textColor="#8E8E93"
+                                    android:textSize="12sp"
+                                    android:clickable="true"
+                                    android:focusable="true" />
+                            </LinearLayout>
+
+                            <!-- Logged-Out Buttons -->
+                            <LinearLayout
+                                android:id="@+id/layoutLoggedOutActions"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:paddingHorizontal="@dimen/card_padding"
+                                android:paddingBottom="@dimen/card_padding"
+                                android:orientation="horizontal">
+
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/btnGoogleSignIn"
+                                    android:layout_width="0dp"
+                                    android:layout_height="46dp"
+                                    android:layout_weight="1"
+                                    android:backgroundTint="#FFFFFF"
+                                    android:text="Continue with Google"
+                                    android:textAllCaps="false"
+                                    android:textColor="#000000"
+                                    android:textSize="@dimen/text_row_sub"
+                                    android:textStyle="bold"
+                                    app:cornerRadius="12dp" />
+
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/btnEmailSignIn"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="46dp"
+                                    android:layout_marginStart="8dp"
+                                    android:backgroundTint="#2C2C2E"
+                                    android:text="Email"
+                                    android:textAllCaps="false"
+                                    android:textColor="#FFFFFF"
+                                    android:textSize="@dimen/text_row_sub"
+                                    app:cornerRadius="12dp" />
+                            </LinearLayout>
+
+                            <!-- Logged-In Buttons -->
+                            <LinearLayout
+                                android:id="@+id/layoutLoggedInActions"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:paddingHorizontal="@dimen/card_padding"
+                                android:paddingBottom="@dimen/card_padding"
+                                android:orientation="horizontal"
+                                android:visibility="gone">
+
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/btnSyncNow"
+                                    android:layout_width="0dp"
+                                    android:layout_height="44dp"
+                                    android:layout_weight="1"
+                                    android:backgroundTint="#2C2C2E"
+                                    android:text="Sync Now"
+                                    android:textAllCaps="false"
+                                    android:textColor="#0A84FF"
+                                    android:textSize="@dimen/text_row_sub"
+                                    android:textStyle="bold"
+                                    app:cornerRadius="12dp" />
+
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/btnSignOut"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="44dp"
+                                    android:layout_marginStart="8dp"
+                                    android:backgroundTint="#2C2C2E"
+                                    android:text="Sign out"
+                                    android:textAllCaps="false"
+                                    android:textColor="#FF453A"
+                                    android:textSize="@dimen/text_row_sub"
+                                    app:cornerRadius="12dp" />
+                            </LinearLayout>
+
+                            <View
+                                android:layout_width="match_parent"
+                                android:layout_height="1dp"
+                                android:layout_marginStart="@dimen/card_padding"
+                                android:background="#2C2C2E" />
+
+                            <!-- Monospace Stats Row -->
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:orientation="horizontal"
+                                android:paddingVertical="14dp"
+                                android:paddingHorizontal="@dimen/card_padding">
+
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:gravity="center"
+                                    android:orientation="vertical">
+
+                                    <TextView
+                                        android:id="@+id/tvStatBankCount"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:text="389"
+                                        android:textColor="#FFFFFF"
+                                        android:textSize="@dimen/text_title_lg"
+                                        android:textStyle="bold"
+                                        android:typeface="monospace" />
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:text="Pool"
+                                        android:textColor="#8E8E93"
+                                        android:textSize="@dimen/text_section_header" />
+                                </LinearLayout>
+
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:gravity="center"
+                                    android:orientation="vertical">
+
+                                    <TextView
+                                        android:id="@+id/tvStatPracticedCount"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:text="0"
+                                        android:textColor="#30D158"
+                                        android:textSize="@dimen/text_title_lg"
+                                        android:textStyle="bold"
+                                        android:typeface="monospace" />
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:text="Practiced"
+                                        android:textColor="#8E8E93"
+                                        android:textSize="@dimen/text_section_header" />
+                                </LinearLayout>
+
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:gravity="center"
+                                    android:orientation="vertical">
+
+                                    <TextView
+                                        android:id="@+id/tvStatWeakCount"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:text="0"
+                                        android:textColor="#FF9F0A"
+                                        android:textSize="@dimen/text_title_lg"
+                                        android:textStyle="bold"
+                                        android:typeface="monospace" />
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:text="Review"
+                                        android:textColor="#8E8E93"
+                                        android:textSize="@dimen/text_section_header" />
+                                </LinearLayout>
+                            </LinearLayout>
+
+                            <View
+                                android:layout_width="match_parent"
+                                android:layout_height="1dp"
+                                android:layout_marginStart="@dimen/card_padding"
+                                android:background="#2C2C2E" />
+
+                            <!-- Languages Group -->
+                            <LinearLayout
+                                android:id="@+id/llCodingLanguagesContainer"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical" />
+
+                            <View
+                                android:layout_width="match_parent"
+                                android:layout_height="1dp"
+                                android:layout_marginStart="@dimen/card_padding"
+                                android:background="#2C2C2E" />
+
+                            <!-- Import Question Bank Row -->
+                            <LinearLayout
+                                android:id="@+id/btnImportQuestionJson"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:minHeight="@dimen/row_min_height"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal"
+                                android:paddingHorizontal="@dimen/card_padding"
+                                android:paddingVertical="12dp"
                                 android:clickable="true"
-                                android:focusable="true" />
+                                android:focusable="true">
 
-                            <LinearLayout
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:layout_marginStart="12dp"
-                                android:orientation="vertical">
+                                <TextView
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:text="Import Question JSON"
+                                    android:textColor="#0A84FF"
+                                    android:textSize="@dimen/text_row_title" />
 
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="Default Alarm Sound"
-                                    android:textColor="#FFFFFF"
-                                    android:textSize="15sp"
-                                    android:textStyle="bold" />
-
-                                <TextView
-                                    android:id="@+id/tvSettingSoundValue"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="2dp"
-                                    android:text="Default alarm"
-                                    android:textColor="#8E97A6"
-                                    android:textSize="13sp"
-                                    android:maxLines="1"
-                                    android:ellipsize="end" />
+                                    android:text="›"
+                                    android:textColor="#636366"
+                                    android:textSize="22sp" />
                             </LinearLayout>
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:background="@drawable/bg_badge_cyan"
-                                android:paddingHorizontal="10dp"
-                                android:paddingVertical="6dp"
-                                android:text="Change"
-                                android:textColor="#38BDF8"
-                                android:textSize="12sp"
-                                android:textStyle="bold" />
                         </LinearLayout>
 
-                        <View
-                            android:layout_width="match_parent"
-                            android:layout_height="1dp"
-                            android:layout_marginVertical="14dp"
-                            android:background="#22293B" />
+                        <!-- SECTION 2: SOUND & VOLUME -->
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="6dp"
+                            android:layout_marginTop="24dp"
+                            android:text="SOUND &amp; VOLUME"
+                            android:textColor="#8E8E93"
+                            android:textSize="@dimen/text_section_header"
+                            android:letterSpacing="0.06"
+                            android:textStyle="bold" />
 
-                        <!-- Locked Volume Row -->
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
+                            android:layout_marginTop="8dp"
+                            android:background="@drawable/bg_card_surface"
+                            android:orientation="vertical">
 
+                            <!-- Alarm Sound Row -->
                             <LinearLayout
-                                android:layout_width="0dp"
+                                android:id="@+id/rowSettingSound"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:orientation="vertical">
+                                android:minHeight="@dimen/row_min_height"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal"
+                                android:padding="@dimen/card_padding"
+                                android:clickable="true"
+                                android:focusable="true">
 
                                 <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="Alarm Volume (Locked)"
+                                    android:id="@+id/btnPreviewDefaultSound"
+                                    android:layout_width="40dp"
+                                    android:layout_height="40dp"
+                                    android:background="@drawable/bg_dark_pill"
+                                    android:gravity="center"
+                                    android:text="▶"
                                     android:textColor="#FFFFFF"
-                                    android:textSize="15sp"
-                                    android:textStyle="bold" />
+                                    android:textSize="13sp"
+                                    android:clickable="true"
+                                    android:focusable="true" />
+
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:layout_marginStart="12dp"
+                                    android:orientation="vertical">
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:text="Default Sound"
+                                        android:textColor="#FFFFFF"
+                                        android:textSize="@dimen/text_row_title" />
+
+                                    <TextView
+                                        android:id="@+id/tvSettingSoundValue"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="2dp"
+                                        android:text="Default alarm"
+                                        android:textColor="#8E8E93"
+                                        android:textSize="@dimen/text_row_sub"
+                                        android:maxLines="1"
+                                        android:ellipsize="end" />
+                                </LinearLayout>
 
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:layout_marginTop="2dp"
-                                    android:text="Minimum 40% • Cannot lower while ringing"
-                                    android:textColor="#8E97A6"
-                                    android:textSize="12sp" />
+                                    android:text="›"
+                                    android:textColor="#636366"
+                                    android:textSize="22sp" />
                             </LinearLayout>
 
-                            <TextView
-                                android:id="@+id/tvSettingVolumeValue"
-                                android:layout_width="wrap_content"
+                            <View
+                                android:layout_width="match_parent"
+                                android:layout_height="1dp"
+                                android:layout_marginStart="@dimen/card_padding"
+                                android:background="#2C2C2E" />
+
+                            <!-- Minimum Locked Volume (Alarm + Media) -->
+                            <LinearLayout
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:background="@drawable/bg_code_box"
-                                android:paddingHorizontal="10dp"
-                                android:paddingVertical="6dp"
-                                android:text="80%"
-                                android:textColor="#FF4757"
-                                android:textSize="14sp"
-                                android:textStyle="bold"
-                                android:typeface="monospace" />
+                                android:orientation="vertical"
+                                android:padding="@dimen/card_padding">
+
+                                <LinearLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:gravity="center_vertical"
+                                    android:orientation="horizontal">
+
+                                    <LinearLayout
+                                        android:layout_width="0dp"
+                                        android:layout_height="wrap_content"
+                                        android:layout_weight="1"
+                                        android:orientation="vertical">
+
+                                        <TextView
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:text="Volume Floor"
+                                            android:textColor="#FFFFFF"
+                                            android:textSize="@dimen/text_row_title" />
+
+                                        <TextView
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:layout_marginTop="2dp"
+                                            android:text="Alarm &amp; Media • Min 40%"
+                                            android:textColor="#8E8E93"
+                                            android:textSize="@dimen/text_row_sub" />
+                                    </LinearLayout>
+
+                                    <TextView
+                                        android:id="@+id/tvSettingVolumeValue"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:text="80%"
+                                        android:textColor="#FF453A"
+                                        android:textSize="@dimen/text_row_title"
+                                        android:textStyle="bold"
+                                        android:typeface="monospace" />
+                                </LinearLayout>
+
+                                <SeekBar
+                                    android:id="@+id/seekBarAlarmVolume"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="10dp"
+                                    android:max="60"
+                                    android:progress="40"
+                                    android:progressTint="#FF453A"
+                                    android:thumbTint="#FFFFFF" />
+                            </LinearLayout>
+
+                            <View
+                                android:layout_width="match_parent"
+                                android:layout_height="1dp"
+                                android:layout_marginStart="@dimen/card_padding"
+                                android:background="#2C2C2E" />
+
+                            <!-- Snooze Row -->
+                            <LinearLayout
+                                android:id="@+id/rowSettingSnooze"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:minHeight="@dimen/row_min_height"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal"
+                                android:padding="@dimen/card_padding"
+                                android:clickable="true"
+                                android:focusable="true">
+
+                                <TextView
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:text="Snooze"
+                                    android:textColor="#FFFFFF"
+                                    android:textSize="@dimen/text_row_title" />
+
+                                <TextView
+                                    android:id="@+id/tvSettingSnoozeValue"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="5 min"
+                                    android:textColor="#8E8E93"
+                                    android:textSize="@dimen/text_row_sub"
+                                    android:layout_marginEnd="8dp" />
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="›"
+                                    android:textColor="#636366"
+                                    android:textSize="22sp" />
+                            </LinearLayout>
                         </LinearLayout>
 
-                        <SeekBar
-                            android:id="@+id/seekBarAlarmVolume"
+                        <!-- SECTION 3: INSTAGRAM -->
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="6dp"
+                            android:layout_marginTop="24dp"
+                            android:text="INSTAGRAM"
+                            android:textColor="#8E8E93"
+                            android:textSize="@dimen/text_section_header"
+                            android:letterSpacing="0.06"
+                            android:textStyle="bold" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:background="@drawable/bg_card_surface"
+                            android:orientation="vertical">
+
+                            <LinearLayout
+                                android:id="@+id/rowSettingInstagramStatus"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:minHeight="@dimen/row_min_height"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal"
+                                android:padding="@dimen/card_padding">
+
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:orientation="vertical">
+
+                                    <TextView
+                                        android:id="@+id/tvSettingInstaAppName"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:text="App Link"
+                                        android:textColor="#FFFFFF"
+                                        android:textSize="@dimen/text_row_title" />
+
+                                    <TextView
+                                        android:id="@+id/tvSettingInstaAppStatus"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="2dp"
+                                        android:text="Checking..."
+                                        android:textColor="#8E8E93"
+                                        android:textSize="@dimen/text_row_sub" />
+                                </LinearLayout>
+
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/btnOpenNativeInstaApp"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="36dp"
+                                    android:backgroundTint="#2C2C2E"
+                                    android:text="Open"
+                                    android:textAllCaps="false"
+                                    android:textColor="#FFFFFF"
+                                    android:textSize="12sp"
+                                    app:cornerRadius="10dp" />
+                            </LinearLayout>
+
+                            <View
+                                android:layout_width="match_parent"
+                                android:layout_height="1dp"
+                                android:layout_marginStart="@dimen/card_padding"
+                                android:background="#2C2C2E" />
+
+                            <LinearLayout
+                                android:id="@+id/rowSettingInstaLimit"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:minHeight="@dimen/row_min_height"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal"
+                                android:padding="@dimen/card_padding">
+
+                                <TextView
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:text="Daily Limit"
+                                    android:textColor="#FFFFFF"
+                                    android:textSize="@dimen/text_row_title" />
+
+                                <TextView
+                                    android:id="@+id/tvSettingInstaLimitStatus"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="Off"
+                                    android:textColor="#8E8E93"
+                                    android:textSize="@dimen/text_row_sub"
+                                    android:layout_marginEnd="8dp" />
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="›"
+                                    android:textColor="#636366"
+                                    android:textSize="22sp" />
+                            </LinearLayout>
+
+                            <View
+                                android:layout_width="match_parent"
+                                android:layout_height="1dp"
+                                android:layout_marginStart="@dimen/card_padding"
+                                android:background="#2C2C2E" />
+
+                            <LinearLayout
+                                android:id="@+id/rowSettingInstaLockNow"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:minHeight="@dimen/row_min_height"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal"
+                                android:padding="@dimen/card_padding">
+
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:orientation="vertical">
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:text="Lock Instagram"
+                                        android:textColor="#FFFFFF"
+                                        android:textSize="@dimen/text_row_title" />
+
+                                    <TextView
+                                        android:id="@+id/tvSettingInstaLockStatus"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="2dp"
+                                        android:text="Off"
+                                        android:textColor="#8E8E93"
+                                        android:textSize="@dimen/text_row_sub" />
+                                </LinearLayout>
+
+                                <com.google.android.material.switchmaterial.SwitchMaterial
+                                    android:id="@+id/switchSettingInstaLockNow"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    app:thumbTint="@color/switch_thumb_selector"
+                                    app:trackTint="@color/switch_track_selector" />
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <!-- SECTION 4: PROTECTION -->
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="6dp"
+                            android:layout_marginTop="24dp"
+                            android:text="PROTECTION"
+                            android:textColor="#8E8E93"
+                            android:textSize="@dimen/text_section_header"
+                            android:letterSpacing="0.06"
+                            android:textStyle="bold" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:background="@drawable/bg_card_surface"
+                            android:orientation="vertical">
+
+                            <LinearLayout
+                                android:id="@+id/rowSettingPreventPowerOff"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:minHeight="@dimen/row_min_height"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal"
+                                android:padding="@dimen/card_padding">
+
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:orientation="vertical">
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:text="Power-Off Guard"
+                                        android:textColor="#FFFFFF"
+                                        android:textSize="@dimen/text_row_title" />
+
+                                    <TextView
+                                        android:id="@+id/tvSettingPowerOffStatus"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="2dp"
+                                        android:text="Disabled"
+                                        android:textColor="#8E8E93"
+                                        android:textSize="@dimen/text_row_sub" />
+                                </LinearLayout>
+
+                                <com.google.android.material.switchmaterial.SwitchMaterial
+                                    android:id="@+id/switchSettingPreventPowerOff"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    app:thumbTint="@color/switch_thumb_selector"
+                                    app:trackTint="@color/switch_track_selector" />
+                            </LinearLayout>
+
+                            <View
+                                android:layout_width="match_parent"
+                                android:layout_height="1dp"
+                                android:layout_marginStart="@dimen/card_padding"
+                                android:background="#2C2C2E" />
+
+                            <LinearLayout
+                                android:id="@+id/rowSettingPreventUninstall"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:minHeight="@dimen/row_min_height"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal"
+                                android:padding="@dimen/card_padding">
+
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:orientation="vertical">
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:text="Uninstall Guard"
+                                        android:textColor="#FFFFFF"
+                                        android:textSize="@dimen/text_row_title" />
+
+                                    <TextView
+                                        android:id="@+id/tvSettingUninstallStatus"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="2dp"
+                                        android:text="Disabled"
+                                        android:textColor="#8E8E93"
+                                        android:textSize="@dimen/text_row_sub" />
+                                </LinearLayout>
+
+                                <com.google.android.material.switchmaterial.SwitchMaterial
+                                    android:id="@+id/switchSettingPreventUninstall"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    app:thumbTint="@color/switch_thumb_selector"
+                                    app:trackTint="@color/switch_track_selector" />
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <!-- SECTION 5: SYSTEM -->
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="6dp"
+                            android:layout_marginTop="24dp"
+                            android:text="SYSTEM"
+                            android:textColor="#8E8E93"
+                            android:textSize="@dimen/text_section_header"
+                            android:letterSpacing="0.06"
+                            android:textStyle="bold" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:background="@drawable/bg_card_surface"
+                            android:orientation="vertical">
+
+                            <LinearLayout
+                                android:id="@+id/rowSettingExactAlarm"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:minHeight="@dimen/row_min_height"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal"
+                                android:padding="@dimen/card_padding">
+
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:orientation="vertical">
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:text="Exact Alarms"
+                                        android:textColor="#FFFFFF"
+                                        android:textSize="@dimen/text_row_title" />
+
+                                    <TextView
+                                        android:id="@+id/tvSettingExactAlarmStatus"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="2dp"
+                                        android:text="Checking..."
+                                        android:textColor="#8E8E93"
+                                        android:textSize="@dimen/text_row_sub" />
+                                </LinearLayout>
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="›"
+                                    android:textColor="#636366"
+                                    android:textSize="22sp" />
+                            </LinearLayout>
+
+                            <View
+                                android:layout_width="match_parent"
+                                android:layout_height="1dp"
+                                android:layout_marginStart="@dimen/card_padding"
+                                android:background="#2C2C2E" />
+
+                            <LinearLayout
+                                android:id="@+id/rowSettingAppUpdate"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:minHeight="@dimen/row_min_height"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal"
+                                android:padding="@dimen/card_padding">
+
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:orientation="vertical">
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:text="Software Update"
+                                        android:textColor="#FFFFFF"
+                                        android:textSize="@dimen/text_row_title" />
+
+                                    <TextView
+                                        android:id="@+id/tvSettingAppVersion"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="2dp"
+                                        android:text="Version 2.7.0"
+                                        android:textColor="#8E8E93"
+                                        android:textSize="@dimen/text_row_sub" />
+                                </LinearLayout>
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="›"
+                                    android:textColor="#636366"
+                                    android:textSize="22sp" />
+                            </LinearLayout>
+
+                            <View
+                                android:layout_width="match_parent"
+                                android:layout_height="1dp"
+                                android:layout_marginStart="@dimen/card_padding"
+                                android:background="#2C2C2E" />
+
+                            <LinearLayout
+                                android:id="@+id/rowSettingDeveloperToggle"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:minHeight="@dimen/row_min_height"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal"
+                                android:padding="@dimen/card_padding">
+
+                                <TextView
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:text="Diagnostics"
+                                    android:textColor="#8E8E93"
+                                    android:textSize="@dimen/text_row_title" />
+
+                                <TextView
+                                    android:id="@+id/tvDeveloperChevron"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="Show ›"
+                                    android:textColor="#636366"
+                                    android:textSize="@dimen/text_row_sub" />
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/layoutDeveloperSection"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="12dp"
-                            android:max="60"
-                            android:progress="40"
-                            android:progressTint="#FF4757"
-                            android:thumbTint="#FFFFFF" />
-                    </LinearLayout>
-
-                    <!-- Exact Alarm Permission Status -->
-                    <LinearLayout
-                        android:id="@+id/rowSettingExactAlarm"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:background="@drawable/bg_dark_pill"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:padding="16dp">
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Exact Alarm Permission"
-                                android:textColor="@color/text_primary"
-                                android:textSize="15sp"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:id="@+id/tvSettingExactAlarmStatus"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="2dp"
-                                android:text="Checking..."
-                                android:textColor="@color/text_secondary"
-                                android:textSize="13sp" />
-                        </LinearLayout>
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="›"
-                            android:textColor="@color/text_muted"
-                            android:textSize="22sp" />
-                    </LinearLayout>
-
-                    <!-- CODING PRACTICE & ACCOUNT SYNC SECTION -->
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="24dp"
-                        android:text="Coding Practice &amp; Sync"
-                        android:textColor="@color/accent_insta"
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:background="@drawable/bg_card_surface"
-                        android:orientation="vertical"
-                        android:padding="16dp">
-
-                        <!-- Account Row -->
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
-
-                            <TextView
-                                android:id="@+id/tvAccountAvatar"
-                                android:layout_width="42dp"
-                                android:layout_height="42dp"
-                                android:background="@drawable/bg_badge_cyan"
-                                android:gravity="center"
-                                android:text="G"
-                                android:textColor="#38BDF8"
-                                android:textSize="16sp"
-                                android:textStyle="bold" />
-
-                            <LinearLayout
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:layout_marginStart="12dp"
-                                android:orientation="vertical">
-
-                                <TextView
-                                    android:id="@+id/tvAccountEmail"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="Offline Mode"
-                                    android:textColor="#FFFFFF"
-                                    android:textSize="15sp"
-                                    android:textStyle="bold"
-                                    android:maxLines="1"
-                                    android:ellipsize="end" />
-
-                                <TextView
-                                    android:id="@+id/tvAccountSyncState"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="2dp"
-                                    android:text="Sign in with Google to save progress"
-                                    android:textColor="#8E97A6"
-                                    android:textSize="12sp" />
-                            </LinearLayout>
-
-                            <TextView
-                                android:id="@+id/btnConfigBackendUrl"
-                                android:layout_width="wrap_content"
-                                android:layout_height="36dp"
-                                android:background="@drawable/bg_dark_pill"
-                                android:gravity="center"
-                                android:paddingHorizontal="12dp"
-                                android:text="Server"
-                                android:textColor="#CBD5E1"
-                                android:textSize="12sp"
-                                android:clickable="true"
-                                android:focusable="true" />
-                        </LinearLayout>
-
-                        <!-- Logged-Out Buttons -->
-                        <LinearLayout
-                            android:id="@+id/layoutLoggedOutActions"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="14dp"
-                            android:orientation="horizontal">
-
-                            <com.google.android.material.button.MaterialButton
-                                android:id="@+id/btnGoogleSignIn"
-                                android:layout_width="0dp"
-                                android:layout_height="48dp"
-                                android:layout_weight="1"
-                                android:backgroundTint="#FFFFFF"
-                                android:text="Continue with Google"
-                                android:textAllCaps="false"
-                                android:textColor="#0D0F17"
-                                android:textSize="14sp"
-                                android:textStyle="bold"
-                                app:cornerRadius="12dp" />
-
-                            <com.google.android.material.button.MaterialButton
-                                android:id="@+id/btnEmailSignIn"
-                                android:layout_width="wrap_content"
-                                android:layout_height="48dp"
-                                android:layout_marginStart="8dp"
-                                android:backgroundTint="#232B3E"
-                                android:text="Email"
-                                android:textAllCaps="false"
-                                android:textColor="#FFFFFF"
-                                android:textSize="13sp"
-                                app:cornerRadius="12dp" />
-                        </LinearLayout>
-
-                        <!-- Logged-In Actions -->
-                        <LinearLayout
-                            android:id="@+id/layoutLoggedInActions"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="14dp"
-                            android:orientation="horizontal"
+                            android:orientation="vertical"
                             android:visibility="gone">
 
                             <com.google.android.material.button.MaterialButton
-                                android:id="@+id/btnSyncNow"
-                                android:layout_width="0dp"
-                                android:layout_height="46dp"
-                                android:layout_weight="1"
-                                android:backgroundTint="#1E2B3E"
-                                android:text="Sync Now"
+                                android:id="@+id/btnTestCodingMission"
+                                android:layout_width="match_parent"
+                                android:layout_height="48dp"
+                                android:backgroundTint="#1C1C1E"
+                                android:text="Test Coding Mission"
                                 android:textAllCaps="false"
                                 android:textColor="#38BDF8"
-                                android:textSize="13sp"
-                                android:textStyle="bold"
+                                android:textSize="@dimen/text_row_sub"
+                                app:strokeColor="#2C2C2E"
+                                app:strokeWidth="1dp"
                                 app:cornerRadius="12dp" />
 
                             <com.google.android.material.button.MaterialButton
-                                android:id="@+id/btnSignOut"
-                                android:layout_width="wrap_content"
-                                android:layout_height="46dp"
-                                android:layout_marginStart="8dp"
-                                android:backgroundTint="#2A1F24"
-                                android:text="Sign out"
+                                android:id="@+id/btnTestReelsMission"
+                                android:layout_width="match_parent"
+                                android:layout_height="48dp"
+                                android:layout_marginTop="8dp"
+                                android:backgroundTint="#1C1C1E"
+                                android:text="Test Instagram Mission"
                                 android:textAllCaps="false"
-                                android:textColor="#FF6B81"
-                                android:textSize="13sp"
+                                android:textColor="#FF453A"
+                                android:textSize="@dimen/text_row_sub"
+                                app:strokeColor="#2C2C2E"
+                                app:strokeWidth="1dp"
                                 app:cornerRadius="12dp" />
                         </LinearLayout>
 
-                        <!-- Monospace Progress Strip -->
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="14dp"
-                            android:background="@drawable/bg_code_box"
-                            android:orientation="horizontal"
-                            android:paddingVertical="10dp"
-                            android:paddingHorizontal="12dp">
-
-                            <LinearLayout
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:gravity="center"
-                                android:orientation="vertical">
-
-                                <TextView
-                                    android:id="@+id/tvStatBankCount"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="389"
-                                    android:textColor="#FFFFFF"
-                                    android:textSize="16sp"
-                                    android:textStyle="bold"
-                                    android:typeface="monospace" />
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="Active Pool"
-                                    android:textColor="#8E97A6"
-                                    android:textSize="11sp" />
-                            </LinearLayout>
-
-                            <LinearLayout
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:gravity="center"
-                                android:orientation="vertical">
-
-                                <TextView
-                                    android:id="@+id/tvStatPracticedCount"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="0"
-                                    android:textColor="#00E676"
-                                    android:textSize="16sp"
-                                    android:textStyle="bold"
-                                    android:typeface="monospace" />
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="Practiced"
-                                    android:textColor="#8E97A6"
-                                    android:textSize="11sp" />
-                            </LinearLayout>
-
-                            <LinearLayout
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:gravity="center"
-                                android:orientation="vertical">
-
-                                <TextView
-                                    android:id="@+id/tvStatWeakCount"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="0"
-                                    android:textColor="#FFAB00"
-                                    android:textSize="16sp"
-                                    android:textStyle="bold"
-                                    android:typeface="monospace" />
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="Needs Review"
-                                    android:textColor="#8E97A6"
-                                    android:textSize="11sp" />
-                            </LinearLayout>
-                        </LinearLayout>
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="16dp"
-                            android:text="Languages to Practice"
-                            android:textColor="#FFFFFF"
-                            android:textSize="14sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:text="Disabled languages will not appear in wake-up alarms"
-                            android:textColor="#8E97A6"
-                            android:textSize="12sp" />
-
-                        <!-- Dynamic Language Toggle Chips -->
-                        <LinearLayout
-                            android:id="@+id/llCodingLanguagesContainer"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="10dp"
-                            android:orientation="vertical" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnImportQuestionJson"
-                            android:layout_width="match_parent"
-                            android:layout_height="44dp"
-                            android:layout_marginTop="12dp"
-                            android:backgroundTint="#1E2334"
-                            android:text="Import Question Bank JSON"
-                            android:textAllCaps="false"
-                            android:textColor="#CBD5E1"
-                            android:textSize="13sp"
-                            app:cornerRadius="12dp" />
                     </LinearLayout>
-
-                    <!-- App Update Row -->
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="24dp"
-                        android:text="App"
-                        android:textColor="@color/accent_insta"
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
-
-                    <LinearLayout
-                        android:id="@+id/rowSettingAppUpdate"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:background="@drawable/bg_dark_pill"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:padding="16dp">
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Update InstaClock"
-                                android:textColor="@color/text_primary"
-                                android:textSize="15sp"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:id="@+id/tvSettingAppVersion"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="2dp"
-                                android:text="Version 2.1.0 • Tap to check"
-                                android:textColor="@color/text_secondary"
-                                android:textSize="13sp" />
-                        </LinearLayout>
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="›"
-                            android:textColor="@color/text_muted"
-                            android:textSize="22sp" />
-                    </LinearLayout>
-
-                    <!-- Developer Section (Hidden by default) -->
-                    <LinearLayout
-                        android:id="@+id/rowSettingDeveloperToggle"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="24dp"
-                        android:background="@drawable/bg_dark_pill"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:padding="16dp">
-
-                        <TextView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="Developer"
-                            android:textColor="@color/text_secondary"
-                            android:textSize="14sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:id="@+id/tvDeveloperChevron"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Show ›"
-                            android:textColor="@color/text_muted"
-                            android:textSize="13sp" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:id="@+id/layoutDeveloperSection"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:visibility="gone">
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnTestCodingMission"
-                            android:layout_width="match_parent"
-                            android:layout_height="48dp"
-                            android:layout_marginTop="12dp"
-                            android:backgroundTint="#1E2B3E"
-                            android:text="Test Coding Syntax Mission"
-                            android:textColor="#38BDF8"
-                            android:textSize="13sp"
-                            android:textStyle="bold"
-                            app:cornerRadius="12dp" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnTestReelsMission"
-                            android:layout_width="match_parent"
-                            android:layout_height="48dp"
-                            android:layout_marginTop="8dp"
-                            android:backgroundTint="@color/accent_insta"
-                            android:text="Test Instagram Mission"
-                            android:textColor="#FFFFFF"
-                            android:textSize="13sp"
-                            android:textStyle="bold"
-                            app:cornerRadius="12dp" />
-                    </LinearLayout>
-
                 </LinearLayout>
             </ScrollView>
         </FrameLayout>
 
-        <!-- Clean 2-Tab Bottom Navigation Bar (Alarmy Style) -->
+        <!-- Clean Apple-Style Bottom Tab Bar -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="#1F1F22" />
+
         <LinearLayout
             android:id="@+id/bottomNavBar"
             android:layout_width="match_parent"
-            android:layout_height="64dp"
-            android:background="#121620"
-            android:elevation="16dp"
+            android:layout_height="56dp"
+            android:background="#09090B"
             android:orientation="horizontal">
 
-            <!-- TAB 1: ALARM -->
             <LinearLayout
                 android:id="@+id/navBtnAlarms"
                 android:layout_width="0dp"
@@ -1031,24 +1101,15 @@
                 android:orientation="vertical">
 
                 <TextView
-                    android:id="@+id/navIconAlarms"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="⏰"
-                    android:textSize="20sp" />
-
-                <TextView
                     android:id="@+id/navTextAlarms"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="Alarm"
-                    android:textColor="@color/accent_insta"
-                    android:textSize="12sp"
+                    android:text="Alarms"
+                    android:textColor="#FF453A"
+                    android:textSize="@dimen/text_row_title"
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <!-- TAB 2: SETTINGS -->
             <LinearLayout
                 android:id="@+id/navBtnSettings"
                 android:layout_width="0dp"
@@ -1060,25 +1121,17 @@
                 android:orientation="vertical">
 
                 <TextView
-                    android:id="@+id/navIconSettings"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="⚙️"
-                    android:textSize="20sp" />
-
-                <TextView
                     android:id="@+id/navTextSettings"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="Setting"
-                    android:textColor="@color/text_muted"
-                    android:textSize="12sp" />
+                    android:text="Settings"
+                    android:textColor="#636366"
+                    android:textSize="@dimen/text_row_title" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>
 
-    <!-- FAB 2-Option Popup Overlay (Alarmy Image 2 style) -->
+    <!-- FAB 2-Option Overlay -->
     <FrameLayout
         android:id="@+id/fabMenuOverlay"
         android:layout_width="match_parent"
@@ -1093,86 +1146,62 @@
             android:layout_height="wrap_content"
             android:layout_gravity="bottom|end"
             android:layout_marginEnd="20dp"
-            android:layout_marginBottom="152dp"
+            android:layout_marginBottom="146dp"
             android:orientation="vertical"
             android:gravity="end">
 
-            <!-- Quick Alarm Pill -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/btnFabQuickAlarm"
-                android:layout_width="210dp"
-                android:layout_height="56dp"
-                android:layout_marginBottom="12dp"
-                app:cardBackgroundColor="#FFFFFF"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="8dp">
+                android:layout_width="196dp"
+                android:layout_height="52dp"
+                android:layout_marginBottom="10dp"
+                app:cardBackgroundColor="#1C1C1E"
+                app:cardCornerRadius="14dp"
+                app:cardElevation="0dp"
+                app:strokeColor="#38383A"
+                app:strokeWidth="1dp">
 
-                <LinearLayout
+                <TextView
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingHorizontal="20dp">
-
-                    <TextView
-                        android:layout_width="28dp"
-                        android:layout_height="wrap_content"
-                        android:text="⚡"
-                        android:textSize="18sp" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Quick alarm"
-                        android:textColor="#111827"
-                        android:textSize="16sp"
-                        android:fontFamily="sans-serif-medium" />
-                </LinearLayout>
+                    android:gravity="center"
+                    android:text="Quick Alarm"
+                    android:textColor="#FFFFFF"
+                    android:textSize="15sp"
+                    android:fontFamily="sans-serif-medium" />
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Regular Alarm Pill -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/btnFabRegularAlarm"
-                android:layout_width="210dp"
-                android:layout_height="56dp"
-                app:cardBackgroundColor="#FFFFFF"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="8dp">
+                android:layout_width="196dp"
+                android:layout_height="52dp"
+                app:cardBackgroundColor="#1C1C1E"
+                app:cardCornerRadius="14dp"
+                app:cardElevation="0dp"
+                app:strokeColor="#38383A"
+                app:strokeWidth="1dp">
 
-                <LinearLayout
+                <TextView
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingHorizontal="20dp">
-
-                    <TextView
-                        android:layout_width="28dp"
-                        android:layout_height="wrap_content"
-                        android:text="⏰"
-                        android:textSize="18sp" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Alarm"
-                        android:textColor="#111827"
-                        android:textSize="16sp"
-                        android:fontFamily="sans-serif-medium" />
-                </LinearLayout>
+                    android:gravity="center"
+                    android:text="New Alarm"
+                    android:textColor="#FF453A"
+                    android:textSize="15sp"
+                    android:fontFamily="sans-serif-medium" />
             </com.google.android.material.card.MaterialCardView>
         </LinearLayout>
     </FrameLayout>
 
-    <!-- Floating Action Button to Add Alarm (Circular Red FAB matching Alarmy) -->
+    <!-- Primary Add Alarm FAB -->
     <com.google.android.material.floatingactionbutton.FloatingActionButton
         android:id="@+id/fabAddAlarm"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|end"
         android:layout_marginEnd="20dp"
-        android:layout_marginBottom="80dp"
-        android:backgroundTint="#FF4757"
+        android:layout_marginBottom="72dp"
+        android:backgroundTint="#FF453A"
         android:contentDescription="Add Alarm"
         android:src="@android:drawable/ic_input_add"
         app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay.Circle"

@@ -1,18 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bg_dark">#0D0F17</color>
-    <color name="bg_card">#171B26</color>
-    <color name="bg_card_secondary">#202636</color>
-    <color name="primary">#FF5252</color>
-    <color name="primary_dark">#D50000</color>
-    <color name="accent_insta">#E1306C</color>
+    <color name="bg_dark">#000000</color>
+    <color name="bg_card">#1C1C1E</color>
+    <color name="bg_card_secondary">#2C2C2E</color>
+    <color name="primary">#FF453A</color>
+    <color name="primary_dark">#D70015</color>
+    <color name="accent_insta">#FF453A</color>
+    <color name="accent_blue">#0A84FF</color>
     <color name="insta_purple">#833AB4</color>
-    <color name="insta_orange">#F77737</color>
+    <color name="insta_orange">#FF9F0A</color>
     <color name="text_primary">#FFFFFF</color>
-    <color name="text_secondary">#8E97A6</color>
-    <color name="text_muted">#5C6479</color>
-    <color name="success">#00E676</color>
-    <color name="warning">#FFAB00</color>
-    <color name="divider">#262D3D</color>
+    <color name="text_secondary">#8E8E93</color>
+    <color name="text_muted">#636366</color>
+    <color name="success">#30D158</color>
+    <color name="warning">#FF9F0A</color>
+    <color name="divider">#2C2C2E</color>
     <color name="ic_launcher_bg">#12151E</color>
 </resources>

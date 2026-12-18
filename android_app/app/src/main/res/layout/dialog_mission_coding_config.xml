@@ -5,12 +5,11 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:background="#151926"
+    android:background="#1C1C1E"
     android:paddingHorizontal="20dp"
-    android:paddingTop="20dp"
-    android:paddingBottom="28dp">
+    android:paddingTop="18dp"
+    android:paddingBottom="24dp">
 
-    <!-- Header -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -19,8 +18,8 @@
 
         <ImageButton
             android:id="@+id/btnCodingConfigBack"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
             android:background="?android:attr/selectableItemBackgroundBorderless"
             android:src="@android:drawable/ic_media_previous"
             app:tint="#FFFFFF"
@@ -33,20 +32,19 @@
             android:gravity="center"
             android:text="Coding Syntax"
             android:textColor="#FFFFFF"
-            android:textSize="18sp"
+            android:textSize="@dimen/text_sheet_title"
             android:fontFamily="sans-serif-medium" />
 
         <ImageButton
             android:id="@+id/btnCodingConfigClose"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
             android:background="?android:attr/selectableItemBackgroundBorderless"
             android:src="@android:drawable/ic_menu_close_clear_cancel"
-            app:tint="#FFFFFF"
+            app:tint="#8E8E93"
             android:contentDescription="Close" />
     </LinearLayout>
 
-    <!-- Active Languages Preview Chip -->
     <TextView
         android:id="@+id/tvCodingConfigLangSummary"
         android:layout_width="match_parent"
@@ -55,45 +53,35 @@
         android:background="@drawable/bg_badge_cyan"
         android:gravity="center"
         android:paddingHorizontal="12dp"
-        android:paddingVertical="10dp"
-        android:text="Languages: C++ • Python • Go • JavaScript • Java"
+        android:paddingVertical="8dp"
+        android:text="Active languages"
         android:textColor="#38BDF8"
-        android:textSize="12sp" />
+        android:textSize="@dimen/text_section_header" />
 
-    <!-- Question Count Selector -->
-    <com.google.android.material.card.MaterialCardView
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
-        app:cardBackgroundColor="#1E2334"
-        app:cardCornerRadius="18dp"
-        app:strokeColor="#2A3147"
-        app:strokeWidth="1dp">
+        android:background="@drawable/bg_code_box"
+        android:gravity="center"
+        android:orientation="horizontal"
+        android:paddingVertical="14dp">
 
-        <LinearLayout
-            android:layout_width="match_parent"
+        <NumberPicker
+            android:id="@+id/npCodingCount"
+            android:layout_width="wrap_content"
+            android:layout_height="148dp" />
+
+        <TextView
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:gravity="center"
-            android:orientation="horizontal"
-            android:paddingVertical="16dp">
+            android:layout_marginStart="20dp"
+            android:text="questions"
+            android:textColor="#FFFFFF"
+            android:textSize="@dimen/text_row_title"
+            android:fontFamily="sans-serif-medium" />
+    </LinearLayout>
 
-            <NumberPicker
-                android:id="@+id/npCodingCount"
-                android:layout_width="wrap_content"
-                android:layout_height="148dp" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="20dp"
-                android:text="questions"
-                android:textColor="#FFFFFF"
-                android:textSize="18sp"
-                android:fontFamily="sans-serif-medium" />
-        </LinearLayout>
-    </com.google.android.material.card.MaterialCardView>
-
-    <!-- Quick Preset Pills -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -106,9 +94,9 @@
             android:layout_height="44dp"
             android:layout_weight="1"
             android:layout_marginEnd="6dp"
-            android:backgroundTint="#1E2334"
+            android:backgroundTint="#2C2C2E"
             android:text="3"
-            android:textColor="#CBD5E1"
+            android:textColor="#FFFFFF"
             app:cornerRadius="12dp" />
 
         <com.google.android.material.button.MaterialButton
@@ -117,9 +105,9 @@
             android:layout_height="44dp"
             android:layout_weight="1"
             android:layout_marginHorizontal="4dp"
-            android:backgroundTint="#1E2334"
+            android:backgroundTint="#2C2C2E"
             android:text="5"
-            android:textColor="#CBD5E1"
+            android:textColor="#FFFFFF"
             app:cornerRadius="12dp" />
 
         <com.google.android.material.button.MaterialButton
@@ -128,9 +116,9 @@
             android:layout_height="44dp"
             android:layout_weight="1"
             android:layout_marginHorizontal="4dp"
-            android:backgroundTint="#1E2334"
+            android:backgroundTint="#2C2C2E"
             android:text="10"
-            android:textColor="#CBD5E1"
+            android:textColor="#FFFFFF"
             app:cornerRadius="12dp" />
 
         <com.google.android.material.button.MaterialButton
@@ -139,23 +127,23 @@
             android:layout_height="44dp"
             android:layout_weight="1"
             android:layout_marginStart="6dp"
-            android:backgroundTint="#1E2334"
+            android:backgroundTint="#2C2C2E"
             android:text="15"
-            android:textColor="#CBD5E1"
+            android:textColor="#FFFFFF"
             app:cornerRadius="12dp" />
     </LinearLayout>
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnCodingConfigComplete"
         android:layout_width="match_parent"
-        android:layout_height="54dp"
+        android:layout_height="@dimen/btn_cta_height"
         android:layout_marginTop="20dp"
-        android:backgroundTint="#FF4757"
+        android:backgroundTint="#FF453A"
         android:text="Complete"
         android:textAllCaps="false"
         android:textColor="#FFFFFF"
-        android:textSize="16sp"
+        android:textSize="@dimen/text_row_title"
         android:textStyle="bold"
-        app:cornerRadius="16dp" />
+        app:cornerRadius="14dp" />
 
 </LinearLayout>

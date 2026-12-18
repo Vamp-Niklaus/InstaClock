@@ -267,6 +267,12 @@ public class InstalarmAccessibilityService extends AccessibilityService {
     }
 
     private void evaluateInstagramVsAlarmAudio() {
+        PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+        if (pm != null && !pm.isInteractive()) {
+            AlarmService.unmuteSoundAndVibration();
+            return;
+        }
+
         AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
         if (am == null) return;
 
