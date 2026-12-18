@@ -1044,93 +1044,12 @@
                             android:orientation="vertical"
                             android:visibility="gone">
 
-                            <!-- Diagnostics Card (Audio Capture + Event Logger) -->
+                            <!-- Diagnostics Card (Shareable Event Logger) -->
                             <LinearLayout
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:background="@drawable/bg_card_surface"
                                 android:orientation="vertical">
-
-                                <!-- Audio Capture Test Row -->
-                                <LinearLayout
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:gravity="center_vertical"
-                                    android:orientation="horizontal"
-                                    android:padding="@dimen/card_padding">
-
-                                    <LinearLayout
-                                        android:layout_width="0dp"
-                                        android:layout_height="wrap_content"
-                                        android:layout_weight="1"
-                                        android:orientation="vertical">
-
-                                        <TextView
-                                            android:layout_width="wrap_content"
-                                            android:layout_height="wrap_content"
-                                            android:text="Media Capture (RMS)"
-                                            android:textColor="#FFFFFF"
-                                            android:textSize="@dimen/text_row_title" />
-
-                                        <TextView
-                                            android:id="@+id/tvDebugCaptureStatus"
-                                            android:layout_width="wrap_content"
-                                            android:layout_height="wrap_content"
-                                            android:layout_marginTop="2dp"
-                                            android:text="Idle"
-                                            android:textColor="#8E8E93"
-                                            android:textSize="@dimen/text_row_sub"
-                                            android:typeface="monospace" />
-                                    </LinearLayout>
-
-                                    <com.google.android.material.button.MaterialButton
-                                        android:id="@+id/btnTestAudioCapture"
-                                        android:layout_width="wrap_content"
-                                        android:layout_height="40dp"
-                                        android:backgroundTint="#2C2C2E"
-                                        android:text="Start"
-                                        android:textAllCaps="false"
-                                        android:textColor="#38BDF8"
-                                        android:textSize="13sp"
-                                        app:cornerRadius="10dp" />
-                                </LinearLayout>
-
-                                <View
-                                    android:layout_width="match_parent"
-                                    android:layout_height="1dp"
-                                    android:layout_marginStart="@dimen/card_padding"
-                                    android:background="#2C2C2E" />
-
-                                <!-- Force RMS Mode -->
-                                <LinearLayout
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:gravity="center_vertical"
-                                    android:orientation="horizontal"
-                                    android:paddingHorizontal="@dimen/card_padding"
-                                    android:paddingVertical="10dp">
-
-                                    <TextView
-                                        android:layout_width="0dp"
-                                        android:layout_height="wrap_content"
-                                        android:layout_weight="1"
-                                        android:text="Force RMS Mode"
-                                        android:textColor="#FFFFFF"
-                                        android:textSize="@dimen/text_row_title" />
-
-                                    <com.google.android.material.switchmaterial.SwitchMaterial
-                                        android:id="@+id/switchForceRmsCapture"
-                                        android:layout_width="wrap_content"
-                                        android:layout_height="wrap_content"
-                                        app:thumbTint="@color/switch_thumb_selector"
-                                        app:trackTint="@color/switch_track_selector" />
-                                </LinearLayout>
-
-                                <View
-                                    android:layout_width="match_parent"
-                                    android:layout_height="1dp"
-                                    android:layout_marginStart="@dimen/card_padding"
-                                    android:background="#2C2C2E" />
 
                                 <!-- Debug Event Log Switch -->
                                 <LinearLayout
