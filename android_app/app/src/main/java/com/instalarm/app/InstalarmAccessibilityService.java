@@ -223,7 +223,7 @@ public class InstalarmAccessibilityService extends AccessibilityService {
             AccessibilityNodeInfo activeRoot = getRootInActiveWindow();
             if (activeRoot != null && activeRoot.getPackageName() != null
                     && "com.instagram.android".equalsIgnoreCase(activeRoot.getPackageName().toString())) {
-                Boolean detected = scanTreeForMuteState(activeRoot, 0);
+                Boolean detected = detectVisibleMuteState(activeRoot);
                 if (detected != null) {
                     sInstagramUiMarkedMuted = detected;
                     return;
@@ -237,63 +237,41 @@ public class InstalarmAccessibilityService extends AccessibilityService {
                 if (root == null || root.getPackageName() == null) continue;
                 if (!"com.instagram.android".equalsIgnoreCase(root.getPackageName().toString())) continue;
 
-                Boolean detected = scanTreeForMuteState(root, 0);
+                Boolean detected = detectVisibleMuteState(root);
                 if (detected != null) {
                     sInstagramUiMarkedMuted = detected;
-                    return;
                 }
+                return;
             }
         } catch (Exception ignored) {}
     }
 
-    private Boolean detectNodeMutePhrase(AccessibilityNodeInfo node) {
-        if (node == null || !node.isVisibleToUser()) return null;
-        CharSequence cd = node.getContentDescription();
-        CharSequence txt = node.getText();
-        String cls = node.getClassName() != null ? node.getClassName().toString() : "";
-        boolean isButtonOrImage = node.isClickable()
-                || cls.contains("ImageView")
-                || cls.contains("Button");
-
-        String candidate = "";
-        if (cd != null && cd.length() > 0 && cd.length() <= 45) {
-            candidate = cd.toString().trim().toLowerCase(Locale.US);
-        } else if (isButtonOrImage && txt != null && txt.length() > 0 && txt.length() <= 35) {
-            candidate = txt.toString().trim().toLowerCase(Locale.US);
-        } else if (txt != null && txt.length() > 0 && txt.length() <= 28) {
-            String raw = txt.toString().trim().toLowerCase(Locale.US);
-            if ("video has no sound".equals(raw) || "sound is off".equals(raw) || "sound off".equals(raw)
-                    || "audio is muted".equals(raw) || "sound is on".equals(raw) || "sound on".equals(raw)) {
-                candidate = raw;
+    private Boolean detectVisibleMuteState(AccessibilityNodeInfo root) {
+        String[] unmutedLabels = new String[]{
+                "Sound is on", "Sound on", "Turn off sound", "Turn sound off", "Tap to mute"
+        };
+        for (String label : unmutedLabels) {
+            List<AccessibilityNodeInfo> nodes = root.findAccessibilityNodeInfosByText(label);
+            if (nodes != null) {
+                for (AccessibilityNodeInfo n : nodes) {
+                    if (n != null && n.isVisibleToUser()) {
+                        return Boolean.FALSE;
+                    }
+                }
             }
         }
-        if (candidate.isEmpty()) return null;
-
-        if (candidate.contains("sound is off") || candidate.contains("sound off") || candidate.contains("sound muted")
-                || candidate.contains("audio is muted") || candidate.contains("audio muted") || candidate.contains("audio off")
-                || candidate.contains("audio is off") || candidate.contains("turn on sound") || candidate.contains("turn sound on")
-                || candidate.contains("turn on audio") || candidate.contains("turn audio on") || candidate.contains("tap to unmute")
-                || candidate.contains("video has no sound") || "unmute".equals(candidate) || "muted".equals(candidate)) {
-            return Boolean.TRUE;
-        }
-        if (candidate.contains("sound is on") || candidate.contains("sound on") || candidate.contains("turn off sound")
-                || candidate.contains("turn sound off") || candidate.contains("turn off audio") || candidate.contains("turn audio off")
-                || candidate.contains("tap to mute") || "mute".equals(candidate)) {
-            return Boolean.FALSE;
-        }
-        return null;
-    }
-
-    private Boolean scanTreeForMuteState(AccessibilityNodeInfo node, int depth) {
-        if (node == null || depth > 14) return null;
-        Boolean direct = detectNodeMutePhrase(node);
-        if (direct != null) return direct;
-        int count = Math.min(node.getChildCount(), 40);
-        for (int i = 0; i < count; i++) {
-            AccessibilityNodeInfo child = node.getChild(i);
-            if (child != null) {
-                Boolean res = scanTreeForMuteState(child, depth + 1);
-                if (res != null) return res;
+        String[] mutedLabels = new String[]{
+                "Sound is off", "Sound off", "Audio is muted", "Turn on sound",
+                "Turn sound on", "Audio off", "Video has no sound", "Tap to unmute", "Unmute"
+        };
+        for (String label : mutedLabels) {
+            List<AccessibilityNodeInfo> nodes = root.findAccessibilityNodeInfosByText(label);
+            if (nodes != null) {
+                for (AccessibilityNodeInfo n : nodes) {
+                    if (n != null && n.isVisibleToUser()) {
+                        return Boolean.TRUE;
+                    }
+                }
             }
         }
         return null;
@@ -315,7 +293,11 @@ public class InstalarmAccessibilityService extends AccessibilityService {
             for (AudioPlaybackConfiguration cfg : am.getActivePlaybackConfigurations()) {
                 if (cfg.getAudioAttributes().getUsage() == AudioAttributes.USAGE_MEDIA) {
                     String desc = cfg.toString().toLowerCase(Locale.US);
-                    if (!desc.contains("state:") || desc.contains("state:started")) {
+                    boolean explicitlyInactive = desc.contains("paused")
+                            || desc.contains("stopped")
+                            || desc.contains("idle")
+                            || desc.contains("released");
+                    if (!explicitlyInactive) {
                         mediaActive = true;
                         break;
                     }
@@ -328,7 +310,7 @@ public class InstalarmAccessibilityService extends AccessibilityService {
         long now = System.currentTimeMillis();
 
         if (mediaChannelPlaying) {
-            // Instagram sound is actively playing: pause alarm immediately and reset silence timer
+            // Instagram sound is actively playing: stop alarm immediately
             AlarmService.muteSoundAndVibration();
             audioStopTimestamp = 0;
         } else {
@@ -561,16 +543,9 @@ public class InstalarmAccessibilityService extends AccessibilityService {
 
         // Scroll / Click events in Instagram
         if (eventType == AccessibilityEvent.TYPE_VIEW_CLICKED && "com.instagram.android".equals(pkg)) {
-            if (event != null) {
-                Boolean clickedNodeMute = detectNodeMutePhrase(event.getSource());
-                if (clickedNodeMute != null) {
-                    sInstagramUiMarkedMuted = clickedNodeMute;
-                }
-            }
             refreshInstagramUiMuteState();
-            audioMonitorHandler.postDelayed(this::refreshInstagramUiMuteState, 120);
-            audioMonitorHandler.postDelayed(this::refreshInstagramUiMuteState, 350);
-            audioMonitorHandler.postDelayed(this::refreshInstagramUiMuteState, 700);
+            audioMonitorHandler.postDelayed(this::refreshInstagramUiMuteState, 150);
+            audioMonitorHandler.postDelayed(this::refreshInstagramUiMuteState, 400);
         }
 
         if (eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED && pkg.contains("instagram")) {
