@@ -188,39 +188,61 @@
             app:cornerRadius="12dp" />
     </LinearLayout>
 
-    <!-- Alarm Sound Row -->
+    <!-- Alarm Sound Card -->
     <LinearLayout
         android:id="@+id/rowQuickSound"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="24dp"
+        android:background="@drawable/bg_card_surface"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingVertical="8dp">
+        android:padding="12dp">
 
         <TextView
+            android:id="@+id/btnPreviewQuickSound"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="@drawable/bg_dark_pill"
+            android:gravity="center"
+            android:text="▶"
+            android:textColor="#FFFFFF"
+            android:textSize="13sp"
+            android:clickable="true"
+            android:focusable="true" />
+
+        <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="Alarm sound"
-            android:textColor="#FFFFFF"
-            android:textSize="15sp" />
+            android:layout_marginStart="12dp"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Alarm sound"
+                android:textColor="#8E97A6"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/tvQuickSoundName"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Default alarm"
+                android:textColor="#FFFFFF"
+                android:textSize="15sp"
+                android:maxLines="1"
+                android:ellipsize="end" />
+        </LinearLayout>
 
         <TextView
-            android:id="@+id/tvQuickSoundName"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Default alarm"
-            android:textColor="#94A3B8"
-            android:textSize="14sp"
-            android:layout_marginEnd="6dp" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="›"
-            android:textColor="#94A3B8"
-            android:textSize="20sp" />
+            android:text="Change ›"
+            android:textColor="#38BDF8"
+            android:textSize="13sp"
+            android:paddingHorizontal="6dp" />
     </LinearLayout>
 
     <!-- Vibration Row -->

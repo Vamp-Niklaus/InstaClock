@@ -4,15 +4,13 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:fitsSystemWindows="true"
     android:orientation="vertical"
-    android:background="#121212"
-    android:padding="24dp"
+    android:background="#0B0D14"
+    android:paddingHorizontal="20dp"
+    android:paddingTop="16dp"
+    android:paddingBottom="16dp"
     android:gravity="center_horizontal">
-
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1" />
 
     <!-- Current Digital Clock Display -->
     <TextView
@@ -21,7 +19,7 @@
         android:layout_height="wrap_content"
         android:text="07:00"
         android:textColor="#FFFFFF"
-        android:textSize="64sp"
+        android:textSize="54sp"
         android:fontFamily="sans-serif-light"
         android:letterSpacing="-0.02" />
 
@@ -30,9 +28,9 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="Wednesday, November 25"
-        android:textColor="#9E9E9E"
-        android:textSize="16sp"
-        android:layout_marginTop="4dp" />
+        android:textColor="#8E97A6"
+        android:textSize="14sp"
+        android:layout_marginTop="2dp" />
 
     <!-- Alarm Label -->
     <TextView
@@ -40,22 +38,25 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="Wake up"
-        android:textColor="#2196F3"
-        android:textSize="22sp"
+        android:textColor="#38BDF8"
+        android:textSize="18sp"
         android:textStyle="bold"
-        android:layout_marginTop="12dp" />
+        android:layout_marginTop="6dp"
+        android:layout_marginBottom="12dp" />
 
-    <View
+    <!-- Scrollable Task Viewport -->
+    <ScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1" />
+        android:layout_weight="1"
+        android:fillViewport="true"
+        android:scrollbars="none">
 
-    <!-- TASK CONTAINER -->
-    <FrameLayout
-        android:id="@+id/taskContainer"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:minHeight="140dp">
+        <FrameLayout
+            android:id="@+id/taskContainer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingVertical="8dp">
 
         <!-- 1. Math Task View -->
         <LinearLayout
@@ -202,7 +203,241 @@
                 app:cornerRadius="16dp" />
         </LinearLayout>
 
-        <!-- 4. Task Completed Confirmation -->
+        <!-- 4. Coding Syntax Quiz Mission (SKILL.md UI) -->
+        <LinearLayout
+            android:id="@+id/layoutCodingTask"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <!-- Badges + Monospace Queue Counter -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/tvCodingLangBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_badge_cyan"
+                    android:paddingHorizontal="10dp"
+                    android:paddingVertical="4dp"
+                    android:text="Python"
+                    android:textColor="#38BDF8"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvCodingTopicBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/bg_dark_pill"
+                    android:paddingHorizontal="10dp"
+                    android:paddingVertical="4dp"
+                    android:text="heap"
+                    android:textColor="#CBD5E1"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/tvCodingRetryBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/bg_badge_amber"
+                    android:paddingHorizontal="8dp"
+                    android:paddingVertical="4dp"
+                    android:text="Retry"
+                    android:textColor="#FFAB00"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+
+                <View
+                    android:layout_width="0dp"
+                    android:layout_height="0dp"
+                    android:layout_weight="1" />
+
+                <TextView
+                    android:id="@+id/tvCodingQueueCount"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="5 left"
+                    android:textColor="#FFFFFF"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:typeface="monospace" />
+            </LinearLayout>
+
+            <ProgressBar
+                android:id="@+id/pbCodingProgress"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="5dp"
+                android:layout_marginTop="10dp"
+                android:max="5"
+                android:progress="0"
+                android:progressTint="#38BDF8"
+                android:progressBackgroundTint="#1E2538" />
+
+            <!-- Prompt & Code Context Card -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_card_surface"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    android:id="@+id/tvCodingPrompt"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Which syntax creates a min-heap?"
+                    android:textColor="#FFFFFF"
+                    android:textSize="15sp"
+                    android:lineSpacingExtra="3dp" />
+
+                <TextView
+                    android:id="@+id/tvCodingCodeContext"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:background="@drawable/bg_code_box"
+                    android:padding="10dp"
+                    android:text="// code hint"
+                    android:textColor="#CBD5E1"
+                    android:textSize="12sp"
+                    android:typeface="monospace"
+                    android:visibility="gone" />
+            </LinearLayout>
+
+            <!-- 4 Plausible Syntax MCQ Option Cards -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnCodingOpt0"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="50dp"
+                android:layout_marginTop="12dp"
+                android:backgroundTint="#181D2B"
+                android:gravity="center_vertical|start"
+                android:paddingHorizontal="14dp"
+                android:paddingVertical="10dp"
+                android:text="A. option 1"
+                android:textAllCaps="false"
+                android:textColor="#FFFFFF"
+                android:textSize="13sp"
+                android:typeface="monospace"
+                app:cornerRadius="14dp"
+                app:strokeColor="#2A3248"
+                app:strokeWidth="1dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnCodingOpt1"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="50dp"
+                android:layout_marginTop="8dp"
+                android:backgroundTint="#181D2B"
+                android:gravity="center_vertical|start"
+                android:paddingHorizontal="14dp"
+                android:paddingVertical="10dp"
+                android:text="B. option 2"
+                android:textAllCaps="false"
+                android:textColor="#FFFFFF"
+                android:textSize="13sp"
+                android:typeface="monospace"
+                app:cornerRadius="14dp"
+                app:strokeColor="#2A3248"
+                app:strokeWidth="1dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnCodingOpt2"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="50dp"
+                android:layout_marginTop="8dp"
+                android:backgroundTint="#181D2B"
+                android:gravity="center_vertical|start"
+                android:paddingHorizontal="14dp"
+                android:paddingVertical="10dp"
+                android:text="C. option 3"
+                android:textAllCaps="false"
+                android:textColor="#FFFFFF"
+                android:textSize="13sp"
+                android:typeface="monospace"
+                app:cornerRadius="14dp"
+                app:strokeColor="#2A3248"
+                app:strokeWidth="1dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnCodingOpt3"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="50dp"
+                android:layout_marginTop="8dp"
+                android:backgroundTint="#181D2B"
+                android:gravity="center_vertical|start"
+                android:paddingHorizontal="14dp"
+                android:paddingVertical="10dp"
+                android:text="D. option 4"
+                android:textAllCaps="false"
+                android:textColor="#FFFFFF"
+                android:textSize="13sp"
+                android:typeface="monospace"
+                app:cornerRadius="14dp"
+                app:strokeColor="#2A3248"
+                app:strokeWidth="1dp" />
+
+            <!-- Answer Feedback + Explanation Card -->
+            <LinearLayout
+                android:id="@+id/layoutCodingFeedback"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_card_surface"
+                android:orientation="vertical"
+                android:padding="14dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/tvCodingFeedbackTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Correct"
+                    android:textColor="#00E676"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvCodingExplanation"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="Explanation"
+                    android:textColor="#CBD5E1"
+                    android:textSize="13sp"
+                    android:lineSpacingExtra="2dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnCodingNext"
+                    android:layout_width="match_parent"
+                    android:layout_height="46dp"
+                    android:layout_marginTop="10dp"
+                    android:backgroundTint="#38BDF8"
+                    android:text="Next Question"
+                    android:textAllCaps="false"
+                    android:textColor="#0B0D14"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    app:cornerRadius="12dp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- 5. Task Completed Confirmation -->
         <LinearLayout
             android:id="@+id/layoutTaskCompleted"
             android:layout_width="match_parent"
@@ -220,19 +455,16 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
-    </FrameLayout>
-
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1" />
+        </FrameLayout>
+    </ScrollView>
 
     <!-- Bottom Buttons: Snooze and Dismiss -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:layout_marginBottom="16dp">
+        android:layout_marginTop="10dp"
+        android:layout_marginBottom="4dp">
 
         <Button
             android:id="@+id/btnRingingSnooze"

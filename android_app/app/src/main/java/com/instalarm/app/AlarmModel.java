@@ -100,6 +100,9 @@ public class AlarmModel implements Serializable {
             if (t.startsWith("reels")) {
                 String count = t.contains("_") ? t.split("_")[1] : "10";
                 sb.append("Reels (").append(count).append(")");
+            } else if (t.startsWith("coding")) {
+                String count = t.contains("_") ? t.split("_")[1] : "5";
+                sb.append("Coding (").append(count).append(")");
             } else if ("math".equalsIgnoreCase(t)) {
                 sb.append("Math");
             } else if ("shake".equalsIgnoreCase(t)) {

@@ -10,6 +10,8 @@ android_app/local.properties
 *.pem
 *.p12
 *.env
+backend/.env
+backend/node_modules/
 
 # Compiled binaries & screenshots
 *.apk

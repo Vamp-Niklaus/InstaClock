@@ -67,17 +67,14 @@ public class AlarmsAdapter extends RecyclerView.Adapter<AlarmsAdapter.AlarmViewH
         holder.cardDayFri.setTextColor(isDaily || days.contains("Fri") ? COLOR_ACTIVE_DAY : COLOR_INACTIVE_DAY);
         holder.cardDaySat.setTextColor(isDaily || days.contains("Sat") ? COLOR_ACTIVE_DAY : COLOR_INACTIVE_DAY);
 
-        // Mission icon badge
-        String task = alarm.getDismissTask();
-        if (task != null && task.startsWith("reels")) {
-            holder.tvMissionBadgeIcon.setText(" 📸");
-        } else if ("math".equalsIgnoreCase(task)) {
-            holder.tvMissionBadgeIcon.setText(" 🧮");
-        } else if ("shake".equalsIgnoreCase(task)) {
-            holder.tvMissionBadgeIcon.setText(" 📳");
-        } else {
-            holder.tvMissionBadgeIcon.setText("");
-        }
+        // Mission icon badge (supports up to 3 chained missions)
+        String task = alarm.getDismissTask() != null ? alarm.getDismissTask() : "";
+        StringBuilder badges = new StringBuilder();
+        if (task.contains("coding")) badges.append(" 💻");
+        if (task.contains("reels")) badges.append(" 📸");
+        if (task.contains("math")) badges.append(" 🧮");
+        if (task.contains("shake")) badges.append(" 📳");
+        holder.tvMissionBadgeIcon.setText(badges.toString());
 
         // Subtitle (Clean Label only, Alarmy Image 1 style)
         String label = alarm.getLabel();

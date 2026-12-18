@@ -53,12 +53,15 @@ import com.google.android.material.switchmaterial.SwitchMaterial;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 public class MainActivity extends AppCompatActivity implements AlarmsAdapter.OnAlarmActionListener {
 
     private static final int REQUEST_RINGTONE_PICKER = 777;
     private static final int REQUEST_AUDIO_FILE_PICKER = 778;
+    private static final int REQUEST_QUESTION_JSON_PICKER = 779;
     private static final int REQUEST_DEVICE_ADMIN = 888;
 
     // View containers
@@ -101,6 +104,17 @@ public class MainActivity extends AppCompatActivity implements AlarmsAdapter.OnA
     private TextView tvDeveloperChevron;
     private boolean isDeveloperExpanded = false;
 
+    // Coding Practice & Sync Views
+    private TextView tvAccountAvatar;
+    private TextView tvAccountEmail;
+    private TextView tvAccountSyncState;
+    private View layoutLoggedOutActions;
+    private View layoutLoggedInActions;
+    private TextView tvStatBankCount;
+    private TextView tvStatPracticedCount;
+    private TextView tvStatWeakCount;
+    private LinearLayout llCodingLanguagesContainer;
+
     // Device Admin component
     private ComponentName deviceAdminComponent;
     private DevicePolicyManager devicePolicyManager;
@@ -122,11 +136,14 @@ public class MainActivity extends AppCompatActivity implements AlarmsAdapter.OnA
         devicePolicyManager = (DevicePolicyManager) getSystemService(Context.DEVICE_POLICY_SERVICE);
         deviceAdminComponent = new ComponentName(this, InstalarmDeviceAdminReceiver.class);
 
+        SyntaxQuestionManager.ensureQuestionsSeeded(this);
+
         initViews();
         setupBottomNav();
         setupSettingsTab();
         checkPermissions();
         loadAlarms();
+        handleIncomingIntent(getIntent());
         AppUpdater.checkForUpdate(this, false, settingsPrefs);
     }
 
@@ -134,7 +151,22 @@ public class MainActivity extends AppCompatActivity implements AlarmsAdapter.OnA
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
+        handleIncomingIntent(intent);
+    }
+
+    private void handleIncomingIntent(Intent intent) {
+        if (intent == null) return;
         checkVictoryCelebration(intent);
+        Uri data = intent.getData();
+        if (data != null && "instaclock".equalsIgnoreCase(data.getScheme()) && "auth".equalsIgnoreCase(data.getHost())) {
+            boolean handled = BackendSyncManager.handleAuthDeepLink(this, data, (ok, msg) -> {
+                Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
+                updateSettingsDisplay();
+            });
+            if (handled) {
+                setIntent(new Intent());
+            }
+        }
     }
 
     @Override
@@ -144,6 +176,7 @@ public class MainActivity extends AppCompatActivity implements AlarmsAdapter.OnA
         updateSettingsDisplay();
         loadAlarms();
         checkVictoryCelebration(getIntent());
+        BackendSyncManager.syncIfOnline(this);
     }
 
     @Override
@@ -266,6 +299,16 @@ public class MainActivity extends AppCompatActivity implements AlarmsAdapter.OnA
         layoutDeveloperSection = findViewById(R.id.layoutDeveloperSection);
         tvDeveloperChevron = findViewById(R.id.tvDeveloperChevron);
 
+        tvAccountAvatar = findViewById(R.id.tvAccountAvatar);
+        tvAccountEmail = findViewById(R.id.tvAccountEmail);
+        tvAccountSyncState = findViewById(R.id.tvAccountSyncState);
+        layoutLoggedOutActions = findViewById(R.id.layoutLoggedOutActions);
+        layoutLoggedInActions = findViewById(R.id.layoutLoggedInActions);
+        tvStatBankCount = findViewById(R.id.tvStatBankCount);
+        tvStatPracticedCount = findViewById(R.id.tvStatPracticedCount);
+        tvStatWeakCount = findViewById(R.id.tvStatWeakCount);
+        llCodingLanguagesContainer = findViewById(R.id.llCodingLanguagesContainer);
+
         switchSettingPreventPowerOff = findViewById(R.id.switchSettingPreventPowerOff);
         switchSettingPreventUninstall = findViewById(R.id.switchSettingPreventUninstall);
 
@@ -376,6 +419,75 @@ public class MainActivity extends AppCompatActivity implements AlarmsAdapter.OnA
             });
         }
 
+        // Coding Practice & Sync listeners
+        View btnConfigBackendUrl = findViewById(R.id.btnConfigBackendUrl);
+        if (btnConfigBackendUrl != null) {
+            btnConfigBackendUrl.setOnClickListener(v -> showBackendUrlDialog());
+        }
+
+        View btnGoogleSignIn = findViewById(R.id.btnGoogleSignIn);
+        if (btnGoogleSignIn != null) {
+            btnGoogleSignIn.setOnClickListener(v -> BackendSyncManager.openGoogleSignIn(this));
+        }
+
+        View btnEmailSignIn = findViewById(R.id.btnEmailSignIn);
+        if (btnEmailSignIn != null) {
+            btnEmailSignIn.setOnClickListener(v -> showEmailSignInDialog());
+        }
+
+        View btnSyncNow = findViewById(R.id.btnSyncNow);
+        if (btnSyncNow != null) {
+            btnSyncNow.setOnClickListener(v -> {
+                Toast.makeText(this, "Syncing with server...", Toast.LENGTH_SHORT).show();
+                BackendSyncManager.syncNow(this, true, (ok, msg) -> {
+                    Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
+                    updateSettingsDisplay();
+                });
+            });
+        }
+
+        View btnSignOut = findViewById(R.id.btnSignOut);
+        if (btnSignOut != null) {
+            btnSignOut.setOnClickListener(v -> new AlertDialog.Builder(this)
+                    .setTitle("Sign out")
+                    .setMessage("Your progress stays saved on the server for your email and cached locally.")
+                    .setPositiveButton("Sign out", (d, w) -> {
+                        BackendSyncManager.signOut(this);
+                        updateSettingsDisplay();
+                    })
+                    .setNegativeButton("Cancel", null)
+                    .show());
+        }
+
+        View btnImportQuestionJson = findViewById(R.id.btnImportQuestionJson);
+        if (btnImportQuestionJson != null) {
+            btnImportQuestionJson.setOnClickListener(v -> {
+                Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                intent.setType("*/*");
+                intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"application/json", "text/plain"});
+                startActivityForResult(intent, REQUEST_QUESTION_JSON_PICKER);
+            });
+        }
+
+        View btnTestCodingMission = findViewById(R.id.btnTestCodingMission);
+        if (btnTestCodingMission != null) {
+            btnTestCodingMission.setOnClickListener(v -> {
+                String soundUri = settingsPrefs.getString("default_sound_uri", "");
+                Intent serviceIntent = new Intent(this, AlarmService.class);
+                serviceIntent.putExtra("alarm_id", -1L);
+                serviceIntent.putExtra("alarm_label", "Test Coding Mission");
+                serviceIntent.putExtra("sound_uri", soundUri);
+                serviceIntent.putExtra("vibrate", true);
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    startForegroundService(serviceIntent);
+                } else {
+                    startService(serviceIntent);
+                }
+                AlarmReceiver.launchNextMission(this, -1L, "Test Coding Mission", soundUri, true, 5, "coding_3");
+            });
+        }
+
         // Test Native App Mission (inside Developer section - starts real alarm sound + HUD)
         findViewById(R.id.btnTestReelsMission).setOnClickListener(v -> {
             if (!isInstagramInstalled()) {
@@ -402,6 +514,60 @@ public class MainActivity extends AppCompatActivity implements AlarmsAdapter.OnA
         });
 
         updateSettingsDisplay();
+    }
+
+    private void showBackendUrlDialog() {
+        EditText input = new EditText(this);
+        input.setText(BackendSyncManager.getBackendUrl(this));
+        input.setHint("http://localhost:3000");
+        input.setPadding(48, 32, 48, 24);
+        input.setSingleLine(true);
+
+        new AlertDialog.Builder(this)
+                .setTitle("Backend Server URL")
+                .setMessage("Use http://localhost:3000 with USB (adb reverse tcp:3000 tcp:3000), or your hosted backend URL.")
+                .setView(input)
+                .setPositiveButton("Save", (d, w) -> {
+                    String val = input.getText().toString().trim();
+                    if (!val.isEmpty()) {
+                        BackendSyncManager.setBackendUrl(this, val);
+                        Toast.makeText(this, "Server URL updated", Toast.LENGTH_SHORT).show();
+                        updateSettingsDisplay();
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void showEmailSignInDialog() {
+        LinearLayout container = new LinearLayout(this);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(48, 24, 48, 12);
+
+        EditText etEmail = new EditText(this);
+        etEmail.setHint("Email address");
+        etEmail.setInputType(android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+        container.addView(etEmail);
+
+        EditText etPass = new EditText(this);
+        etPass.setHint("Password (min 6 chars)");
+        etPass.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        container.addView(etPass);
+
+        new AlertDialog.Builder(this)
+                .setTitle("Sign in / Register")
+                .setMessage("Progress will be synced to your email in MongoDB.")
+                .setView(container)
+                .setPositiveButton("Continue", (d, w) -> {
+                    String email = etEmail.getText().toString().trim();
+                    String pass = etPass.getText().toString();
+                    BackendSyncManager.signInWithEmail(this, email, pass, (ok, msg) -> {
+                        Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
+                        updateSettingsDisplay();
+                    });
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     private boolean isInstagramInstalled() {
@@ -668,6 +834,114 @@ public class MainActivity extends AppCompatActivity implements AlarmsAdapter.OnA
                     : "Off • Editable only 6 AM – 10 AM when locked");
             tvSettingInstaLockStatus.setTextColor(ContextCompat.getColor(this,
                     isInstaLocked ? R.color.primary : R.color.text_secondary));
+        }
+
+        updateCodingSettingsDisplay();
+    }
+
+    private void updateCodingSettingsDisplay() {
+        if (tvAccountEmail == null) return;
+
+        SyntaxQuestionManager.ProgressSummary summary = SyntaxQuestionManager.getProgressSummary(this);
+        if (tvStatBankCount != null) {
+            tvStatBankCount.setText(String.valueOf(summary.totalEnabledQuestions));
+        }
+        if (tvStatPracticedCount != null) {
+            tvStatPracticedCount.setText(String.valueOf(summary.practicedQuestions));
+        }
+        if (tvStatWeakCount != null) {
+            tvStatWeakCount.setText(String.valueOf(summary.weakQuestions));
+        }
+
+        boolean loggedIn = BackendSyncManager.isLoggedIn(this);
+        if (loggedIn) {
+            String email = BackendSyncManager.getUserEmail(this);
+            String initial = email.isEmpty() ? "U" : email.substring(0, 1).toUpperCase(Locale.ROOT);
+            if (tvAccountAvatar != null) tvAccountAvatar.setText(initial);
+            tvAccountEmail.setText(email);
+            if (tvAccountSyncState != null) {
+                tvAccountSyncState.setText(summary.pendingSyncCount > 0
+                        ? summary.pendingSyncCount + " attempts queued • Tap Sync Now"
+                        : "Synced • " + BackendSyncManager.getBackendUrl(this));
+            }
+            if (layoutLoggedOutActions != null) layoutLoggedOutActions.setVisibility(View.GONE);
+            if (layoutLoggedInActions != null) layoutLoggedInActions.setVisibility(View.VISIBLE);
+        } else {
+            if (tvAccountAvatar != null) tvAccountAvatar.setText("G");
+            tvAccountEmail.setText("Offline Mode");
+            if (tvAccountSyncState != null) {
+                tvAccountSyncState.setText(summary.pendingSyncCount > 0
+                        ? summary.pendingSyncCount + " local attempts • Sign in to back up"
+                        : "Sign in with Google or Email to sync progress");
+            }
+            if (layoutLoggedOutActions != null) layoutLoggedOutActions.setVisibility(View.VISIBLE);
+            if (layoutLoggedInActions != null) layoutLoggedInActions.setVisibility(View.GONE);
+        }
+
+        if (llCodingLanguagesContainer != null) {
+            llCodingLanguagesContainer.removeAllViews();
+            List<SyntaxQuestionManager.LanguageOption> langs = SyntaxQuestionManager.getAvailableLanguages(this);
+            Set<String> enabled = SyntaxQuestionManager.getEnabledLanguages(this);
+            float density = getResources().getDisplayMetrics().density;
+
+            for (SyntaxQuestionManager.LanguageOption lang : langs) {
+                LinearLayout row = new LinearLayout(this);
+                LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                rowParams.bottomMargin = (int) (8 * density);
+                row.setLayoutParams(rowParams);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+                row.setBackgroundResource(R.drawable.bg_dark_pill);
+                int padH = (int) (14 * density);
+                int padV = (int) (10 * density);
+                row.setPadding(padH, padV, padH, padV);
+
+                LinearLayout infoCol = new LinearLayout(this);
+                LinearLayout.LayoutParams infoParams = new LinearLayout.LayoutParams(
+                        0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+                infoCol.setLayoutParams(infoParams);
+                infoCol.setOrientation(LinearLayout.VERTICAL);
+
+                TextView tvName = new TextView(this);
+                tvName.setText(lang.label);
+                tvName.setTextColor(0xFFFFFFFF);
+                tvName.setTextSize(14f);
+                tvName.setTypeface(null, android.graphics.Typeface.BOLD);
+
+                TextView tvCount = new TextView(this);
+                tvCount.setText(lang.count + " syntax questions");
+                tvCount.setTextColor(0xFF8E97A6);
+                tvCount.setTextSize(11f);
+                tvCount.setTypeface(android.graphics.Typeface.MONOSPACE);
+
+                infoCol.addView(tvName);
+                infoCol.addView(tvCount);
+
+                SwitchMaterial sw = new SwitchMaterial(this);
+                boolean isChecked = enabled.contains(lang.key);
+                sw.setChecked(isChecked);
+                sw.setOnCheckedChangeListener((btn, checked) -> {
+                    Set<String> updated = new LinkedHashSet<>(SyntaxQuestionManager.getEnabledLanguages(this));
+                    if (checked) {
+                        updated.add(lang.key);
+                    } else {
+                        if (updated.size() <= 1 && updated.contains(lang.key)) {
+                            Toast.makeText(this, "Keep at least 1 language enabled", Toast.LENGTH_SHORT).show();
+                            updateCodingSettingsDisplay();
+                            return;
+                        }
+                        updated.remove(lang.key);
+                    }
+                    SyntaxQuestionManager.setEnabledLanguages(this, updated);
+                    BackendSyncManager.syncIfOnline(this);
+                    updateCodingSettingsDisplay();
+                });
+
+                row.addView(infoCol);
+                row.addView(sw);
+                llCodingLanguagesContainer.addView(row);
+            }
         }
     }
 
@@ -941,6 +1215,11 @@ public class MainActivity extends AppCompatActivity implements AlarmsAdapter.OnA
         });
 
         sheet.findViewById(R.id.rowQuickSound).setOnClickListener(v -> openRingtonePicker(currentSelectedSoundUri));
+        TextView btnPreviewQuick = sheet.findViewById(R.id.btnPreviewQuickSound);
+        if (btnPreviewQuick != null) {
+            btnPreviewQuick.setOnClickListener(v -> toggleSoundPreview(currentSelectedSoundUri, btnPreviewQuick));
+        }
+        sheet.setOnDismissListener(d -> stopSoundPreview());
         sheet.findViewById(R.id.btnQuickAlarmClose).setOnClickListener(v -> sheet.dismiss());
 
         sheet.findViewById(R.id.btnQuickSave).setOnClickListener(v -> {
@@ -1051,7 +1330,12 @@ public class MainActivity extends AppCompatActivity implements AlarmsAdapter.OnA
                 } else {
                     activeCount++;
                     slotIcons[i].setTextColor(0xFFFFFFFF);
-                    if (t.startsWith("reels")) {
+                    if (t.startsWith("coding")) {
+                        String count = t.contains("_") ? t.split("_")[1] : "5";
+                        slotIcons[i].setText("</>");
+                        slotIcons[i].setTextColor(0xFF38BDF8);
+                        slotLabels[i].setText(count + " Code");
+                    } else if (t.startsWith("reels")) {
                         String count = t.contains("_") ? t.split("_")[1] : "10";
                         slotIcons[i].setText("📸");
                         slotLabels[i].setText(count + " Reels");
@@ -1314,6 +1598,14 @@ public class MainActivity extends AppCompatActivity implements AlarmsAdapter.OnA
 
         picker.findViewById(R.id.btnMissionPickerClose).setOnClickListener(v -> picker.dismiss());
 
+        View rowCoding = picker.findViewById(R.id.rowMissionCoding);
+        if (rowCoding != null) {
+            rowCoding.setOnClickListener(v -> {
+                picker.dismiss();
+                showCodingConfigDrawer(slotIndex, missionSlots, onUpdated);
+            });
+        }
+
         picker.findViewById(R.id.rowMissionReels).setOnClickListener(v -> {
             picker.dismiss();
             showReelsCountDrawer(slotIndex, missionSlots, onUpdated);
@@ -1338,6 +1630,69 @@ public class MainActivity extends AppCompatActivity implements AlarmsAdapter.OnA
         });
 
         picker.show();
+    }
+
+    private void showCodingConfigDrawer(int slotIndex, String[] missionSlots, Runnable onUpdated) {
+        BottomSheetDialog drawer = new BottomSheetDialog(this);
+        drawer.setContentView(R.layout.dialog_mission_coding_config);
+
+        TextView tvLangSummary = drawer.findViewById(R.id.tvCodingConfigLangSummary);
+        if (tvLangSummary != null) {
+            Set<String> enabled = SyntaxQuestionManager.getEnabledLanguages(this);
+            List<SyntaxQuestionManager.LanguageOption> avail = SyntaxQuestionManager.getAvailableLanguages(this);
+            List<String> activeLabels = new ArrayList<>();
+            for (SyntaxQuestionManager.LanguageOption opt : avail) {
+                if (enabled.contains(opt.key)) {
+                    activeLabels.add(opt.label);
+                }
+            }
+            tvLangSummary.setText(activeLabels.isEmpty()
+                    ? "All languages active"
+                    : "Active: " + android.text.TextUtils.join(" • ", activeLabels));
+        }
+
+        NumberPicker npCodingCount = drawer.findViewById(R.id.npCodingCount);
+        int currentCount = 5;
+        if (missionSlots[slotIndex] != null && missionSlots[slotIndex].startsWith("coding_")) {
+            try {
+                currentCount = Integer.parseInt(missionSlots[slotIndex].split("_")[1]);
+            } catch (Exception ignored) {}
+        }
+        if (npCodingCount != null) {
+            npCodingCount.setMinValue(1);
+            npCodingCount.setMaxValue(20);
+            npCodingCount.setValue(Math.max(1, Math.min(20, currentCount)));
+            npCodingCount.setWrapSelectorWheel(false);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                npCodingCount.setSelectionDividerHeight(0);
+                npCodingCount.setTextColor(android.graphics.Color.WHITE);
+                npCodingCount.setTextSize(54f);
+            }
+        }
+
+        int[] presetIds = {R.id.btnCodingPreset3, R.id.btnCodingPreset5, R.id.btnCodingPreset10, R.id.btnCodingPreset15};
+        int[] presetVals = {3, 5, 10, 15};
+        for (int i = 0; i < presetIds.length; i++) {
+            int val = presetVals[i];
+            View btn = drawer.findViewById(presetIds[i]);
+            if (btn != null && npCodingCount != null) {
+                btn.setOnClickListener(v -> npCodingCount.setValue(val));
+            }
+        }
+
+        drawer.findViewById(R.id.btnCodingConfigBack).setOnClickListener(v -> {
+            drawer.dismiss();
+            showMissionPickerSheet(slotIndex, missionSlots, onUpdated);
+        });
+        drawer.findViewById(R.id.btnCodingConfigClose).setOnClickListener(v -> drawer.dismiss());
+        drawer.findViewById(R.id.btnCodingConfigComplete).setOnClickListener(v -> {
+            int count = npCodingCount != null ? npCodingCount.getValue() : 5;
+            missionSlots[slotIndex] = "coding_" + count;
+            onUpdated.run();
+            drawer.dismiss();
+        });
+
+        drawer.show();
     }
 
     private void showReelsCountDrawer(int slotIndex, String[] missionSlots, Runnable onUpdated) {
@@ -1396,52 +1751,219 @@ public class MainActivity extends AppCompatActivity implements AlarmsAdapter.OnA
     }
 
     private void openRingtonePicker(String currentUriStr) {
-        // Show cached sounds + File Manager audio picker + Default alarm
-        List<String> labels = new ArrayList<>();
-        List<String> uris = new ArrayList<>();
-        List<String> names = new ArrayList<>();
+        BottomSheetDialog sheet = new BottomSheetDialog(this);
+        sheet.setContentView(R.layout.dialog_sound_picker);
 
-        labels.add("📁 Choose audio from File Manager");
-        uris.add("__PICK_FILE__");
-        names.add("");
+        LinearLayout listContainer = sheet.findViewById(R.id.llSoundPickerList);
+        String initialUri = currentUriStr != null
+                ? currentUriStr
+                : settingsPrefs.getString("default_sound_uri", "");
 
-        labels.add("🔔 Default alarm");
-        uris.add("");
-        names.add("Default alarm");
+        final String[] pendingUri = {initialUri};
 
-        try {
-            String jsonStr = settingsPrefs.getString("cached_sounds_json", "[]");
-            org.json.JSONArray arr = new org.json.JSONArray(jsonStr);
-            for (int i = 0; i < arr.length(); i++) {
-                org.json.JSONObject obj = arr.getJSONObject(i);
-                String n = obj.optString("name", "");
-                String u = obj.optString("uri", "");
-                if (!n.isEmpty() && !u.isEmpty()) {
-                    java.io.File f = new java.io.File(Uri.parse(u).getPath());
-                    if (f.exists()) {
-                        labels.add("🎵 " + n);
-                        uris.add(u);
-                        names.add(n);
+        Runnable[] rebuildList = new Runnable[1];
+        rebuildList[0] = () -> {
+            if (listContainer == null) return;
+            listContainer.removeAllViews();
+
+            List<String> uris = new ArrayList<>();
+            List<String> names = new ArrayList<>();
+            List<Boolean> removable = new ArrayList<>();
+
+            uris.add("");
+            names.add("Default alarm");
+            removable.add(false);
+
+            try {
+                String jsonStr = settingsPrefs.getString("cached_sounds_json", "[]");
+                org.json.JSONArray arr = new org.json.JSONArray(jsonStr);
+                for (int i = 0; i < arr.length(); i++) {
+                    org.json.JSONObject obj = arr.getJSONObject(i);
+                    String n = obj.optString("name", "");
+                    String u = obj.optString("uri", "");
+                    if (!n.isEmpty() && !u.isEmpty()) {
+                        String path = Uri.parse(u).getPath();
+                        if (path != null && new java.io.File(path).exists()) {
+                            uris.add(u);
+                            names.add(n);
+                            removable.add(true);
+                        }
                     }
                 }
+            } catch (Exception ignored) {}
+
+            float density = getResources().getDisplayMetrics().density;
+            for (int i = 0; i < uris.size(); i++) {
+                final String trackUri = uris.get(i);
+                final String trackName = names.get(i);
+                final boolean canRemove = removable.get(i);
+                final boolean isSelected = trackUri.equals(pendingUri[0]);
+
+                LinearLayout row = new LinearLayout(this);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                lp.bottomMargin = (int) (8 * density);
+                row.setLayoutParams(lp);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+                row.setBackgroundResource(isSelected ? R.drawable.bg_badge_cyan : R.drawable.bg_dark_pill);
+                int pad = (int) (10 * density);
+                row.setPadding(pad, pad, pad, pad);
+                row.setClickable(true);
+                row.setFocusable(true);
+
+                TextView btnPlay = new TextView(this);
+                LinearLayout.LayoutParams playLp = new LinearLayout.LayoutParams(
+                        (int) (40 * density), (int) (40 * density));
+                btnPlay.setLayoutParams(playLp);
+                btnPlay.setBackgroundResource(R.drawable.bg_dark_pill);
+                btnPlay.setGravity(android.view.Gravity.CENTER);
+                btnPlay.setText("▶");
+                btnPlay.setTextColor(0xFFFFFFFF);
+                btnPlay.setTextSize(13f);
+                btnPlay.setClickable(true);
+                btnPlay.setFocusable(true);
+                btnPlay.setOnClickListener(v -> toggleSoundPreview(trackUri, btnPlay));
+
+                LinearLayout textCol = new LinearLayout(this);
+                LinearLayout.LayoutParams textLp = new LinearLayout.LayoutParams(
+                        0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+                textLp.setMarginStart((int) (12 * density));
+                textCol.setLayoutParams(textLp);
+                textCol.setOrientation(LinearLayout.VERTICAL);
+
+                TextView tvName = new TextView(this);
+                tvName.setText(trackName);
+                tvName.setTextColor(isSelected ? 0xFF38BDF8 : 0xFFFFFFFF);
+                tvName.setTextSize(14f);
+                tvName.setTypeface(null, android.graphics.Typeface.BOLD);
+                tvName.setMaxLines(1);
+                tvName.setEllipsize(android.text.TextUtils.TruncateAt.END);
+
+                TextView tvSub = new TextView(this);
+                tvSub.setText(canRemove ? "Cached audio file" : "System default alarm");
+                tvSub.setTextColor(0xFF8E97A6);
+                tvSub.setTextSize(11f);
+
+                textCol.addView(tvName);
+                textCol.addView(tvSub);
+
+                row.addView(btnPlay);
+                row.addView(textCol);
+
+                if (isSelected) {
+                    TextView tvCheck = new TextView(this);
+                    tvCheck.setText("✓");
+                    tvCheck.setTextColor(0xFF00E676);
+                    tvCheck.setTextSize(16f);
+                    tvCheck.setTypeface(null, android.graphics.Typeface.BOLD);
+                    tvCheck.setPadding((int) (8 * density), 0, (int) (8 * density), 0);
+                    row.addView(tvCheck);
+                }
+
+                if (canRemove) {
+                    TextView btnRemove = new TextView(this);
+                    LinearLayout.LayoutParams remLp = new LinearLayout.LayoutParams(
+                            (int) (36 * density), (int) (36 * density));
+                    btnRemove.setLayoutParams(remLp);
+                    btnRemove.setGravity(android.view.Gravity.CENTER);
+                    btnRemove.setText("✕");
+                    btnRemove.setTextColor(0xFF8E97A6);
+                    btnRemove.setTextSize(14f);
+                    btnRemove.setClickable(true);
+                    btnRemove.setFocusable(true);
+                    btnRemove.setOnClickListener(v -> {
+                        stopSoundPreview();
+                        removeCachedSoundEntry(trackUri);
+                        if (trackUri.equals(pendingUri[0])) {
+                            pendingUri[0] = "";
+                            applySelectedSound("", "Default alarm");
+                        }
+                        rebuildList[0].run();
+                    });
+                    row.addView(btnRemove);
+                }
+
+                row.setOnClickListener(v -> {
+                    pendingUri[0] = trackUri;
+                    applySelectedSound(trackUri, trackName);
+                    rebuildList[0].run();
+                });
+
+                listContainer.addView(row);
+            }
+        };
+
+        rebuildList[0].run();
+
+        View btnPickFile = sheet.findViewById(R.id.btnPickAudioFromDevice);
+        if (btnPickFile != null) {
+            btnPickFile.setOnClickListener(v -> {
+                stopSoundPreview();
+                sheet.dismiss();
+                Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                intent.setType("audio/*");
+                startActivityForResult(intent, REQUEST_AUDIO_FILE_PICKER);
+            });
+        }
+
+        View btnClose = sheet.findViewById(R.id.btnSoundPickerClose);
+        if (btnClose != null) btnClose.setOnClickListener(v -> sheet.dismiss());
+
+        View btnDone = sheet.findViewById(R.id.btnSoundPickerDone);
+        if (btnDone != null) btnDone.setOnClickListener(v -> sheet.dismiss());
+
+        sheet.setOnDismissListener(d -> stopSoundPreview());
+        sheet.show();
+    }
+
+    private void removeCachedSoundEntry(String uri) {
+        try {
+            org.json.JSONArray existing = new org.json.JSONArray(settingsPrefs.getString("cached_sounds_json", "[]"));
+            org.json.JSONArray updated = new org.json.JSONArray();
+            for (int i = 0; i < existing.length(); i++) {
+                org.json.JSONObject obj = existing.getJSONObject(i);
+                if (!uri.equals(obj.optString("uri"))) {
+                    updated.put(obj);
+                }
+            }
+            settingsPrefs.edit().putString("cached_sounds_json", updated.toString()).apply();
+            String path = Uri.parse(uri).getPath();
+            if (path != null) {
+                java.io.File f = new java.io.File(path);
+                if (f.exists()) f.delete();
             }
         } catch (Exception ignored) {}
+    }
 
-        new AlertDialog.Builder(this)
-                .setTitle("Alarm Sound")
-                .setItems(labels.toArray(new String[0]), (dialog, which) -> {
-                    String chosenUri = uris.get(which);
-                    if ("__PICK_FILE__".equals(chosenUri)) {
-                        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-                        intent.addCategory(Intent.CATEGORY_OPENABLE);
-                        intent.setType("audio/*");
-                        startActivityForResult(intent, REQUEST_AUDIO_FILE_PICKER);
-                    } else {
-                        String chosenName = names.get(which);
-                        applySelectedSound(chosenUri, chosenName);
-                    }
-                })
-                .show();
+    private void importQuestionBankFromUri(Uri uri) {
+        try (java.io.InputStream in = getContentResolver().openInputStream(uri);
+             java.io.BufferedReader reader = new java.io.BufferedReader(
+                     new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8))) {
+            StringBuilder sb = new StringBuilder();
+            String line;
+            while ((line = reader.readLine()) != null) {
+                sb.append(line);
+            }
+            String raw = sb.toString().trim();
+            org.json.JSONArray arr;
+            if (raw.startsWith("[")) {
+                arr = new org.json.JSONArray(raw);
+            } else {
+                org.json.JSONObject root = new org.json.JSONObject(raw);
+                arr = root.optJSONArray("questions");
+            }
+            if (arr == null || arr.length() == 0) {
+                Toast.makeText(this, "No valid questions found in JSON", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            int count = SyntaxQuestionManager.upsertQuestionsFromJsonArray(this, arr);
+            Toast.makeText(this, "Imported " + count + " coding questions", Toast.LENGTH_LONG).show();
+            updateSettingsDisplay();
+        } catch (Exception e) {
+            Toast.makeText(this, "Failed to import JSON: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
     }
 
     private void applySelectedSound(String uriStr, String name) {
@@ -1534,6 +2056,11 @@ public class MainActivity extends AppCompatActivity implements AlarmsAdapter.OnA
             Uri uri = data.getData();
             if (uri != null) {
                 cacheAndSelectAudioFile(uri);
+            }
+        } else if (requestCode == REQUEST_QUESTION_JSON_PICKER && resultCode == RESULT_OK && data != null) {
+            Uri uri = data.getData();
+            if (uri != null) {
+                importQuestionBankFromUri(uri);
             }
         } else if (requestCode == REQUEST_RINGTONE_PICKER && resultCode == RESULT_OK && data != null) {
             Uri uri = data.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI);

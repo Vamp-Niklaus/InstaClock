@@ -2,6 +2,7 @@ package com.instalarm.app;
 
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.ColorStateList;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
@@ -19,11 +20,15 @@ import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.google.android.material.button.MaterialButton;
+
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.LinkedList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Queue;
 import java.util.Random;
 
 public class RingingActivity extends AppCompatActivity implements SensorEventListener {
@@ -64,6 +69,20 @@ public class RingingActivity extends AppCompatActivity implements SensorEventLis
     private View layoutReelsTask;
     private TextView tvReelsTaskTitle;
     private Button btnOpenInstagramMission;
+
+    // Coding Syntax Quiz Views
+    private View layoutCodingTask;
+    private TextView tvCodingLangBadge, tvCodingTopicBadge, tvCodingRetryBadge, tvCodingQueueCount;
+    private TextView tvCodingPrompt, tvCodingCodeContext, tvCodingFeedbackTitle, tvCodingExplanation;
+    private ProgressBar pbCodingProgress;
+    private MaterialButton[] codingOptionButtons;
+    private View layoutCodingFeedback;
+    private MaterialButton btnCodingNext;
+    private final Queue<SyntaxQuestion> codingQueue = new LinkedList<>();
+    private SyntaxQuestion currentCodingQuestion;
+    private int codingInitialTotal = 0;
+    private int codingSolvedCount = 0;
+    private boolean codingAwaitingNext = false;
 
     private View layoutTaskCompleted;
     private boolean isTaskCompleted = false;
@@ -149,6 +168,25 @@ public class RingingActivity extends AppCompatActivity implements SensorEventLis
         tvReelsTaskTitle = findViewById(R.id.tvReelsTaskTitle);
         btnOpenInstagramMission = findViewById(R.id.btnOpenInstagramMission);
 
+        layoutCodingTask = findViewById(R.id.layoutCodingTask);
+        tvCodingLangBadge = findViewById(R.id.tvCodingLangBadge);
+        tvCodingTopicBadge = findViewById(R.id.tvCodingTopicBadge);
+        tvCodingRetryBadge = findViewById(R.id.tvCodingRetryBadge);
+        tvCodingQueueCount = findViewById(R.id.tvCodingQueueCount);
+        pbCodingProgress = findViewById(R.id.pbCodingProgress);
+        tvCodingPrompt = findViewById(R.id.tvCodingPrompt);
+        tvCodingCodeContext = findViewById(R.id.tvCodingCodeContext);
+        layoutCodingFeedback = findViewById(R.id.layoutCodingFeedback);
+        tvCodingFeedbackTitle = findViewById(R.id.tvCodingFeedbackTitle);
+        tvCodingExplanation = findViewById(R.id.tvCodingExplanation);
+        btnCodingNext = findViewById(R.id.btnCodingNext);
+        codingOptionButtons = new MaterialButton[]{
+                findViewById(R.id.btnCodingOpt0),
+                findViewById(R.id.btnCodingOpt1),
+                findViewById(R.id.btnCodingOpt2),
+                findViewById(R.id.btnCodingOpt3)
+        };
+
         layoutTaskCompleted = findViewById(R.id.layoutTaskCompleted);
 
         tvRingingLabel.setText(label);
@@ -187,8 +225,25 @@ public class RingingActivity extends AppCompatActivity implements SensorEventLis
         layoutMathTask.setVisibility(View.GONE);
         layoutShakeTask.setVisibility(View.GONE);
         if (layoutReelsTask != null) layoutReelsTask.setVisibility(View.GONE);
+        if (layoutCodingTask != null) layoutCodingTask.setVisibility(View.GONE);
+        if (layoutTaskCompleted != null) layoutTaskCompleted.setVisibility(View.GONE);
+        tvRingingTime.setTextSize(54f);
 
-        if (dismissTask.toLowerCase(Locale.US).startsWith("reels")) {
+        if (dismissTask.toLowerCase(Locale.US).startsWith("coding")) {
+            isTaskCompleted = false;
+            btnRingingDismiss.setEnabled(false);
+            btnRingingDismiss.setAlpha(0.4f);
+            tvRingingTime.setTextSize(38f);
+            if (layoutCodingTask != null) layoutCodingTask.setVisibility(View.VISIBLE);
+
+            int targetCount = 5;
+            if (dismissTask.contains("_")) {
+                try {
+                    targetCount = Integer.parseInt(dismissTask.split("_")[1]);
+                } catch (Exception ignored) {}
+            }
+            setupCodingQuiz(targetCount);
+        } else if (dismissTask.toLowerCase(Locale.US).startsWith("reels")) {
             isTaskCompleted = false;
             btnRingingDismiss.setEnabled(false);
             btnRingingDismiss.setAlpha(0.4f);
@@ -234,6 +289,152 @@ public class RingingActivity extends AppCompatActivity implements SensorEventLis
             btnRingingDismiss.setEnabled(true);
             btnRingingDismiss.setAlpha(1.0f);
         }
+    }
+
+    // --- CODING SYNTAX MISSION LOGIC ---
+    private void setupCodingQuiz(int targetCount) {
+        codingQueue.clear();
+        codingQueue.addAll(SyntaxQuestionManager.pickSessionQuestions(this, targetCount));
+        if (codingQueue.isEmpty()) {
+            Toast.makeText(this, "No coding questions found. Mission skipped.", Toast.LENGTH_SHORT).show();
+            onTaskFullyCompleted();
+            return;
+        }
+        codingInitialTotal = codingQueue.size();
+        codingSolvedCount = 0;
+        if (pbCodingProgress != null) {
+            pbCodingProgress.setMax(codingInitialTotal);
+            pbCodingProgress.setProgress(0);
+        }
+
+        if (codingOptionButtons != null) {
+            for (int i = 0; i < codingOptionButtons.length; i++) {
+                final int idx = i;
+                if (codingOptionButtons[i] != null) {
+                    codingOptionButtons[i].setOnClickListener(v -> onCodingOptionChosen(idx));
+                }
+            }
+        }
+        if (btnCodingNext != null) {
+            btnCodingNext.setOnClickListener(v -> advanceCodingQueue());
+        }
+        displayNextCodingQuestion();
+    }
+
+    private void displayNextCodingQuestion() {
+        currentCodingQuestion = codingQueue.poll();
+        if (currentCodingQuestion == null) {
+            BackendSyncManager.syncIfOnline(getApplicationContext());
+            onTaskFullyCompleted();
+            return;
+        }
+
+        codingAwaitingNext = false;
+        if (layoutCodingFeedback != null) layoutCodingFeedback.setVisibility(View.GONE);
+
+        if (tvCodingLangBadge != null) {
+            tvCodingLangBadge.setText(currentCodingQuestion.languageLabel);
+        }
+        if (tvCodingTopicBadge != null) {
+            tvCodingTopicBadge.setText(currentCodingQuestion.topic);
+        }
+        if (tvCodingRetryBadge != null) {
+            tvCodingRetryBadge.setVisibility(currentCodingQuestion.isRetryInSession ? View.VISIBLE : View.GONE);
+        }
+        int remaining = codingQueue.size() + 1;
+        if (tvCodingQueueCount != null) {
+            tvCodingQueueCount.setText(String.format(Locale.getDefault(), "%d left", remaining));
+        }
+        if (pbCodingProgress != null) {
+            pbCodingProgress.setProgress(codingSolvedCount);
+        }
+        if (tvCodingPrompt != null) {
+            tvCodingPrompt.setText(currentCodingQuestion.prompt);
+        }
+        if (tvCodingCodeContext != null) {
+            String ctx = currentCodingQuestion.codeContext != null ? currentCodingQuestion.codeContext.trim() : "";
+            if (ctx.isEmpty()) {
+                tvCodingCodeContext.setVisibility(View.GONE);
+            } else {
+                tvCodingCodeContext.setText(ctx);
+                tvCodingCodeContext.setVisibility(View.VISIBLE);
+            }
+        }
+
+        String[] letters = new String[]{"A", "B", "C", "D"};
+        for (int i = 0; i < codingOptionButtons.length; i++) {
+            MaterialButton btn = codingOptionButtons[i];
+            if (btn == null) continue;
+            if (i < currentCodingQuestion.options.size()) {
+                btn.setVisibility(View.VISIBLE);
+                btn.setEnabled(true);
+                btn.setText(letters[i] + ".  " + currentCodingQuestion.options.get(i));
+                btn.setBackgroundTintList(ColorStateList.valueOf(0xFF181D2B));
+                btn.setStrokeColor(ColorStateList.valueOf(0xFF2A3248));
+            } else {
+                btn.setVisibility(View.GONE);
+            }
+        }
+    }
+
+    private void onCodingOptionChosen(int chosenIndex) {
+        if (currentCodingQuestion == null || codingAwaitingNext) return;
+        codingAwaitingNext = true;
+
+        int correctIndex = currentCodingQuestion.correctIndex;
+        boolean wasCorrect = (chosenIndex == correctIndex);
+
+        SyntaxQuestionManager.recordAttempt(getApplicationContext(), currentCodingQuestion.id, chosenIndex, wasCorrect);
+
+        for (int i = 0; i < codingOptionButtons.length; i++) {
+            MaterialButton btn = codingOptionButtons[i];
+            if (btn == null) continue;
+            btn.setEnabled(false);
+            if (i == correctIndex) {
+                btn.setBackgroundTintList(ColorStateList.valueOf(0xFF112A22));
+                btn.setStrokeColor(ColorStateList.valueOf(0xFF00E676));
+            } else if (i == chosenIndex && !wasCorrect) {
+                btn.setBackgroundTintList(ColorStateList.valueOf(0xFF2E151B));
+                btn.setStrokeColor(ColorStateList.valueOf(0xFFFF4757));
+            }
+        }
+
+        if (wasCorrect) {
+            codingSolvedCount++;
+            if (pbCodingProgress != null) pbCodingProgress.setProgress(Math.min(codingInitialTotal, codingSolvedCount));
+            if (tvCodingFeedbackTitle != null) {
+                tvCodingFeedbackTitle.setText("Correct");
+                tvCodingFeedbackTitle.setTextColor(0xFF00E676);
+            }
+            if (btnCodingNext != null) {
+                btnCodingNext.setText(codingQueue.isEmpty() ? "Finish" : "Next");
+                btnCodingNext.setBackgroundTintList(ColorStateList.valueOf(0xFF00E676));
+            }
+        } else {
+            // Re-queue wrong answer cleanly so user retries it until answered right
+            currentCodingQuestion.isRetryInSession = true;
+            codingQueue.offer(currentCodingQuestion);
+            if (tvCodingFeedbackTitle != null) {
+                tvCodingFeedbackTitle.setText("Incorrect — Re-queued for retry");
+                tvCodingFeedbackTitle.setTextColor(0xFFFF4757);
+            }
+            if (btnCodingNext != null) {
+                btnCodingNext.setText("Got it, Continue");
+                btnCodingNext.setBackgroundTintList(ColorStateList.valueOf(0xFF38BDF8));
+            }
+        }
+
+        if (tvCodingExplanation != null) {
+            String expl = currentCodingQuestion.explanation != null ? currentCodingQuestion.explanation.trim() : "";
+            tvCodingExplanation.setText(expl.isEmpty() ? "Review the highlighted answer above." : expl);
+        }
+        if (layoutCodingFeedback != null) {
+            layoutCodingFeedback.setVisibility(View.VISIBLE);
+        }
+    }
+
+    private void advanceCodingQueue() {
+        displayNextCodingQuestion();
     }
 
     // --- MATH TASK LOGIC ---
@@ -374,6 +575,8 @@ public class RingingActivity extends AppCompatActivity implements SensorEventLis
         isTaskCompleted = true;
         layoutMathTask.setVisibility(View.GONE);
         layoutShakeTask.setVisibility(View.GONE);
+        if (layoutCodingTask != null) layoutCodingTask.setVisibility(View.GONE);
+        if (layoutReelsTask != null) layoutReelsTask.setVisibility(View.GONE);
         layoutTaskCompleted.setVisibility(View.VISIBLE);
 
         btnRingingDismiss.setEnabled(true);

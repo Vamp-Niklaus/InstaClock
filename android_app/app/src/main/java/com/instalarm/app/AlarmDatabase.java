@@ -12,9 +12,12 @@ import java.util.List;
 public class AlarmDatabase extends SQLiteOpenHelper {
 
     private static final String DATABASE_NAME = "alarms.db";
-    private static final int DATABASE_VERSION = 3;
+    private static final int DATABASE_VERSION = 4;
 
     public static final String TABLE_ALARMS = "alarms";
+    public static final String TABLE_SYNTAX_QUESTIONS = "syntax_questions";
+    public static final String TABLE_SYNTAX_STATS = "syntax_stats";
+    public static final String TABLE_SYNTAX_ATTEMPTS = "syntax_attempts";
     public static final String COLUMN_ID = "id";
     public static final String COLUMN_HOUR = "hour";
     public static final String COLUMN_MINUTE = "minute";
@@ -56,12 +59,54 @@ public class AlarmDatabase extends SQLiteOpenHelper {
                 + COLUMN_SNOOZE_DURATION + " INTEGER NOT NULL DEFAULT 5"
                 + ")";
         db.execSQL(createTable);
+        createSyntaxTables(db);
+    }
+
+    private void createSyntaxTables(SQLiteDatabase db) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS " + TABLE_SYNTAX_QUESTIONS + " ("
+                + "id TEXT PRIMARY KEY, "
+                + "concept_id TEXT, "
+                + "language TEXT NOT NULL, "
+                + "language_label TEXT NOT NULL, "
+                + "topic TEXT NOT NULL, "
+                + "difficulty TEXT NOT NULL DEFAULT 'easy', "
+                + "prompt TEXT NOT NULL, "
+                + "code_context TEXT, "
+                + "options_json TEXT NOT NULL, "
+                + "correct_index INTEGER NOT NULL DEFAULT 0, "
+                + "explanation TEXT"
+                + ")");
+
+        db.execSQL("CREATE TABLE IF NOT EXISTS " + TABLE_SYNTAX_STATS + " ("
+                + "email TEXT NOT NULL, "
+                + "question_id TEXT NOT NULL, "
+                + "times_asked INTEGER NOT NULL DEFAULT 0, "
+                + "times_wrong INTEGER NOT NULL DEFAULT 0, "
+                + "times_correct INTEGER NOT NULL DEFAULT 0, "
+                + "last_asked_at INTEGER NOT NULL DEFAULT 0, "
+                + "last_correct_at INTEGER NOT NULL DEFAULT 0, "
+                + "PRIMARY KEY (email, question_id)"
+                + ")");
+
+        db.execSQL("CREATE TABLE IF NOT EXISTS " + TABLE_SYNTAX_ATTEMPTS + " ("
+                + "client_attempt_id TEXT PRIMARY KEY, "
+                + "email TEXT NOT NULL, "
+                + "question_id TEXT NOT NULL, "
+                + "was_correct INTEGER NOT NULL, "
+                + "chosen_index INTEGER NOT NULL DEFAULT -1, "
+                + "answered_at INTEGER NOT NULL, "
+                + "synced INTEGER NOT NULL DEFAULT 0"
+                + ")");
     }
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        db.execSQL("DROP TABLE IF EXISTS " + TABLE_ALARMS);
-        onCreate(db);
+        if (oldVersion < 3) {
+            db.execSQL("DROP TABLE IF EXISTS " + TABLE_ALARMS);
+            onCreate(db);
+        } else if (oldVersion < 4) {
+            createSyntaxTables(db);
+        }
     }
 
     public long insertAlarm(AlarmModel alarm) {
