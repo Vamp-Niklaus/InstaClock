@@ -1,12 +1,15 @@
 package com.instalarm.app;
 
+import android.Manifest;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
+import android.media.projection.MediaProjectionManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -18,7 +21,11 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
 
 import com.google.android.material.button.MaterialButton;
 
@@ -83,6 +90,10 @@ public class RingingActivity extends AppCompatActivity implements SensorEventLis
     private int codingInitialTotal = 0;
     private int codingSolvedCount = 0;
     private boolean codingAwaitingNext = false;
+
+    private static final int REQUEST_RECORD_AUDIO_REELS = 901;
+    private static final int REQUEST_MEDIA_PROJECTION_REELS = 902;
+    private int pendingReelsTarget = 10;
 
     private View layoutTaskCompleted;
     private boolean isTaskCompleted = false;
@@ -362,15 +373,7 @@ public class RingingActivity extends AppCompatActivity implements SensorEventLis
                 tvReelsTaskTitle.setText("Watch " + finalTarget + " Instagram Reels to dismiss");
             }
             if (btnOpenInstagramMission != null) {
-                btnOpenInstagramMission.setOnClickListener(v -> {
-                    if (!InstalarmAccessibilityService.isMissionActive()) {
-                        InstalarmAccessibilityService.startReelsMission(
-                                this, finalTarget, alarmId, label, soundUri, vibrate, snoozeDuration, remainingTasks, true);
-                    } else {
-                        InstalarmAccessibilityService.openInstagramReels(this);
-                    }
-                    finish();
-                });
+                btnOpenInstagramMission.setOnClickListener(v -> beginReelsWithAudioCapture(finalTarget));
             }
         } else if ("math".equalsIgnoreCase(dismissTask)) {
             isTaskCompleted = false;
@@ -394,6 +397,63 @@ public class RingingActivity extends AppCompatActivity implements SensorEventLis
             updateSolveAudioPill();
             btnRingingDismiss.setEnabled(true);
             btnRingingDismiss.setAlpha(1.0f);
+        }
+    }
+
+    private void beginReelsWithAudioCapture(int targetReels) {
+        pendingReelsTarget = targetReels;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && !MediaAudioMonitorService.isCaptureActive()) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.RECORD_AUDIO}, REQUEST_RECORD_AUDIO_REELS);
+                return;
+            }
+            MediaProjectionManager mpm = (MediaProjectionManager) getSystemService(Context.MEDIA_PROJECTION_SERVICE);
+            if (mpm != null) {
+                try {
+                    startActivityForResult(mpm.createScreenCaptureIntent(), REQUEST_MEDIA_PROJECTION_REELS);
+                    return;
+                } catch (Exception ignored) {}
+            }
+        }
+        launchInstagramReelsNow(targetReels);
+    }
+
+    private void launchInstagramReelsNow(int targetReels) {
+        if (!InstalarmAccessibilityService.isMissionActive()) {
+            InstalarmAccessibilityService.startReelsMission(
+                    this, targetReels, alarmId, label, soundUri, vibrate, snoozeDuration, remainingTasks, true);
+        } else {
+            InstalarmAccessibilityService.openInstagramReels(this);
+        }
+        finish();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQUEST_RECORD_AUDIO_REELS) {
+            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED
+                    && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                MediaProjectionManager mpm = (MediaProjectionManager) getSystemService(Context.MEDIA_PROJECTION_SERVICE);
+                if (mpm != null) {
+                    try {
+                        startActivityForResult(mpm.createScreenCaptureIntent(), REQUEST_MEDIA_PROJECTION_REELS);
+                        return;
+                    } catch (Exception ignored) {}
+                }
+            }
+            launchInstagramReelsNow(pendingReelsTarget);
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQUEST_MEDIA_PROJECTION_REELS) {
+            if (resultCode == RESULT_OK && data != null) {
+                MediaAudioMonitorService.startWithConsent(this, resultCode, data);
+            }
+            launchInstagramReelsNow(pendingReelsTarget);
         }
     }
 

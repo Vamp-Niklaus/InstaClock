@@ -44,17 +44,34 @@
         android:layout_marginTop="6dp"
         android:max="10"
         android:progress="0"
-        android:progressTint="#FF4757"
-        android:progressBackgroundTint="#2D3748" />
+        android:progressTint="#FF453A"
+        android:progressBackgroundTint="#2C2C2E" />
 
-    <!-- Minimal Status Line -->
-    <TextView
-        android:id="@+id/tvOverlayStatus"
+    <!-- Status + Live Audio Level Indicator -->
+    <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
-        android:text="Watch (5s)"
-        android:textColor="#CBD5E1"
-        android:textSize="11sp" />
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <TextView
+            android:id="@+id/tvOverlayStatus"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Watch (5s)"
+            android:textColor="#CBD5E1"
+            android:textSize="11sp" />
+
+        <TextView
+            android:id="@+id/tvOverlayAudioLevel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:text="LVL --"
+            android:textColor="#8E8E93"
+            android:textSize="10sp"
+            android:typeface="monospace" />
+    </LinearLayout>
 
 </LinearLayout>

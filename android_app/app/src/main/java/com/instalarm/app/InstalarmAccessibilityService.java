@@ -117,8 +117,25 @@ public class InstalarmAccessibilityService extends AccessibilityService {
     private TextView tvOverlayCount;
     private TextView tvOverlayPercent;
     private TextView tvOverlayStatus;
+    private TextView tvOverlayAudioLevel;
     private ProgressBar pbOverlayProgress;
     private CountDownTimer countdownTimer;
+
+    private final java.util.concurrent.ExecutorService logExecutor = java.util.concurrent.Executors.newSingleThreadExecutor();
+    private long lastContentLogTime = 0;
+
+    public static java.io.File getDebugLogFile(Context context) {
+        java.io.File dir = new java.io.File(context.getFilesDir(), "logs");
+        if (!dir.exists()) dir.mkdirs();
+        return new java.io.File(dir, "instalarm_debug_log.txt");
+    }
+
+    public static void clearDebugLog(Context context) {
+        try {
+            java.io.File f = getDebugLogFile(context);
+            if (f.exists()) f.delete();
+        } catch (Exception ignored) {}
+    }
 
     public static boolean isServiceRunning() {
         return instance != null;
@@ -372,25 +389,49 @@ public class InstalarmAccessibilityService extends AccessibilityService {
         if (am == null) return;
 
         boolean mutedOrZero = isMediaStreamMutedOrZero(am);
-        boolean mediaActive = am.isMusicActive();
-        if (!mediaActive && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            for (AudioPlaybackConfiguration cfg : am.getActivePlaybackConfigurations()) {
-                if (cfg.getAudioAttributes().getUsage() == AudioAttributes.USAGE_MEDIA) {
-                    String desc = cfg.toString().toLowerCase(Locale.US);
-                    boolean explicitlyInactive = desc.contains("paused")
-                            || desc.contains("stopped")
-                            || desc.contains("idle")
-                            || desc.contains("released");
-                    if (!explicitlyInactive) {
-                        mediaActive = true;
-                        break;
+        boolean isCaptureRunning = MediaAudioMonitorService.isCaptureActive();
+        float rms = MediaAudioMonitorService.getCurrentRms();
+        boolean captureTrusted = isCaptureRunning && (
+                MediaAudioMonitorService.hasMeasuredNonZeroAudio()
+                || (prefs != null && prefs.getBoolean("force_rms_capture_mode", false))
+        );
+
+        boolean mediaChannelPlaying;
+        if (captureTrusted) {
+            mediaChannelPlaying = !mutedOrZero && (rms >= MediaAudioMonitorService.RMS_THRESHOLD);
+        } else {
+            boolean mediaActive = am.isMusicActive();
+            if (!mediaActive && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                for (AudioPlaybackConfiguration cfg : am.getActivePlaybackConfigurations()) {
+                    if (cfg.getAudioAttributes().getUsage() == AudioAttributes.USAGE_MEDIA) {
+                        String desc = cfg.toString().toLowerCase(Locale.US);
+                        boolean explicitlyInactive = desc.contains("paused")
+                                || desc.contains("stopped")
+                                || desc.contains("idle")
+                                || desc.contains("released");
+                        if (!explicitlyInactive) {
+                            mediaActive = true;
+                            break;
+                        }
                     }
                 }
             }
+            refreshInstagramUiMuteState();
+            mediaChannelPlaying = !mutedOrZero && mediaActive && !sInstagramUiMarkedMuted;
         }
 
-        refreshInstagramUiMuteState();
-        boolean mediaChannelPlaying = !mutedOrZero && mediaActive && !sInstagramUiMarkedMuted;
+        if (tvOverlayAudioLevel != null) {
+            if (isCaptureRunning) {
+                String suffix = captureTrusted ? "" : "*";
+                tvOverlayAudioLevel.setText(String.format(Locale.US, "CAP %.3f%s", rms, suffix));
+                tvOverlayAudioLevel.setTextColor(Color.parseColor(
+                        rms >= MediaAudioMonitorService.RMS_THRESHOLD ? "#30D158" : "#FF9F0A"));
+            } else {
+                tvOverlayAudioLevel.setText("FALLBACK");
+                tvOverlayAudioLevel.setTextColor(Color.parseColor("#8E8E93"));
+            }
+        }
+
         long now = System.currentTimeMillis();
 
         if (mediaChannelPlaying) {
@@ -420,6 +461,7 @@ public class InstalarmAccessibilityService extends AccessibilityService {
         sMissionActive = false;
         sRemainingTasks = "";
         if (instance != null) {
+            MediaAudioMonitorService.stopMonitoring(instance.getApplicationContext());
             new Handler(Looper.getMainLooper()).post(() -> instance.hideOverlay());
         }
     }
@@ -454,6 +496,10 @@ public class InstalarmAccessibilityService extends AccessibilityService {
         String pkg = packageName != null ? packageName.toString().toLowerCase() : "";
         String cls = className != null ? className.toString().toLowerCase() : "";
         int eventType = event.getEventType();
+
+        if ("com.instagram.android".equals(pkg) && prefs.getBoolean("debug_insta_log", false)) {
+            maybeLogInstagramEvent(event, eventType, cls);
+        }
 
         // 1. REELS MISSION TRACKING (Native Instagram App)
         if (sMissionActive) {
@@ -676,6 +722,7 @@ public class InstalarmAccessibilityService extends AccessibilityService {
             tvOverlayCount = overlayView.findViewById(R.id.tvOverlayCount);
             tvOverlayPercent = overlayView.findViewById(R.id.tvOverlayPercent);
             tvOverlayStatus = overlayView.findViewById(R.id.tvOverlayStatus);
+            tvOverlayAudioLevel = overlayView.findViewById(R.id.tvOverlayAudioLevel);
             pbOverlayProgress = overlayView.findViewById(R.id.pbOverlayProgress);
 
             pbOverlayProgress.setMax(sTargetReels);
@@ -787,6 +834,7 @@ public class InstalarmAccessibilityService extends AccessibilityService {
     private void completeMission() {
         sMissionActive = false;
         if (countdownTimer != null) countdownTimer.cancel();
+        MediaAudioMonitorService.stopMonitoring(getApplicationContext());
 
         // Check if there are remaining missions in the chain
         if (sRemainingTasks != null && !sRemainingTasks.trim().isEmpty()) {
@@ -857,6 +905,104 @@ public class InstalarmAccessibilityService extends AccessibilityService {
                 windowManager.removeView(overlayView);
             } catch (Exception ignored) {}
             overlayView = null;
+            tvOverlayCount = null;
+            tvOverlayPercent = null;
+            tvOverlayStatus = null;
+            tvOverlayAudioLevel = null;
+            pbOverlayProgress = null;
+        }
+    }
+
+    private void maybeLogInstagramEvent(AccessibilityEvent event, int eventType, String cls) {
+        boolean isClick = eventType == AccessibilityEvent.TYPE_VIEW_CLICKED;
+        boolean isWindowState = eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED;
+        boolean isAnnouncement = eventType == AccessibilityEvent.TYPE_ANNOUNCEMENT;
+        boolean isContentChanged = eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED;
+        if (!isClick && !isWindowState && !isAnnouncement && !isContentChanged) return;
+
+        long now = System.currentTimeMillis();
+        if (isContentChanged && now - lastContentLogTime < 350L) return;
+        if (isContentChanged) lastContentLogTime = now;
+
+        AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+        boolean musicActive = am != null && am.isMusicActive();
+        int musicVol = am != null ? am.getStreamVolume(AudioManager.STREAM_MUSIC) : -1;
+
+        StringBuilder sb = new StringBuilder();
+        String ts = new SimpleDateFormat("HH:mm:ss.SSS", Locale.US).format(new Date(now));
+        sb.append("=== ").append(ts)
+                .append(" | type=").append(AccessibilityEvent.eventTypeToString(eventType))
+                .append(" | cls=").append(cls)
+                .append(" | musicActive=").append(musicActive)
+                .append(" | mediaVol=").append(musicVol)
+                .append(" | capRun=").append(MediaAudioMonitorService.isCaptureActive())
+                .append(" | rms=").append(String.format(Locale.US, "%.4f", MediaAudioMonitorService.getCurrentRms()))
+                .append(" | uiMuted=").append(sInstagramUiMarkedMuted)
+                .append(" ===\n");
+
+        if (am != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            for (AudioPlaybackConfiguration cfg : am.getActivePlaybackConfigurations()) {
+                sb.append("  playback: ").append(cfg.toString()).append("\n");
+            }
+        }
+
+        AccessibilityNodeInfo src = event.getSource();
+        if (src != null) {
+            appendNodeLine(sb, "SRC", src);
+        }
+        AccessibilityNodeInfo activeRoot = getRootInActiveWindow();
+        if (activeRoot != null && activeRoot.getPackageName() != null
+                && "com.instagram.android".equalsIgnoreCase(activeRoot.getPackageName().toString())) {
+            int[] budget = new int[]{35};
+            collectLogNodes(sb, activeRoot, 0, budget);
+        }
+        sb.append("\n");
+
+        final String entry = sb.toString();
+        final java.io.File logFile = getDebugLogFile(getApplicationContext());
+        logExecutor.execute(() -> {
+            try {
+                if (logFile.exists() && logFile.length() > 300_000L) {
+                    logFile.delete();
+                }
+                try (java.io.FileWriter fw = new java.io.FileWriter(logFile, true)) {
+                    fw.write(entry);
+                }
+            } catch (Exception ignored) {}
+        });
+    }
+
+    private void appendNodeLine(StringBuilder sb, String tag, AccessibilityNodeInfo n) {
+        if (n == null) return;
+        android.graphics.Rect r = new android.graphics.Rect();
+        n.getBoundsInScreen(r);
+        String c = n.getClassName() != null ? n.getClassName().toString() : "";
+        String id = n.getViewIdResourceName() != null ? n.getViewIdResourceName() : "";
+        String cd = n.getContentDescription() != null ? n.getContentDescription().toString().replace('\n', ' ') : "";
+        String tx = n.getText() != null ? n.getText().toString().replace('\n', ' ') : "";
+        if (cd.length() > 60) cd = cd.substring(0, 60);
+        if (tx.length() > 60) tx = tx.substring(0, 60);
+        sb.append("  [").append(tag).append("] cls=").append(c)
+                .append(" id=").append(id)
+                .append(" cd=\"").append(cd).append("\"")
+                .append(" txt=\"").append(tx).append("\"")
+                .append(" click=").append(n.isClickable())
+                .append(" vis=").append(n.isVisibleToUser())
+                .append(" b=").append(r.toShortString()).append("\n");
+    }
+
+    private void collectLogNodes(StringBuilder sb, AccessibilityNodeInfo n, int depth, int[] budget) {
+        if (n == null || depth > 26 || budget[0] <= 0) return;
+        boolean interesting = (n.getContentDescription() != null && n.getContentDescription().length() > 0)
+                || (n.getViewIdResourceName() != null)
+                || n.isClickable();
+        if (n.isVisibleToUser() && interesting) {
+            appendNodeLine(sb, "d" + depth, n);
+            budget[0]--;
+        }
+        int childCount = Math.min(n.getChildCount(), 30);
+        for (int i = 0; i < childCount && budget[0] > 0; i++) {
+            collectLogNodes(sb, n.getChild(i), depth + 1, budget);
         }
     }
 
@@ -879,7 +1025,9 @@ public class InstalarmAccessibilityService extends AccessibilityService {
     public void onDestroy() {
         super.onDestroy();
         usageHandler.removeCallbacks(usageTicker);
+        MediaAudioMonitorService.stopMonitoring(getApplicationContext());
         hideOverlay();
+        logExecutor.shutdownNow();
         instance = null;
     }
 }

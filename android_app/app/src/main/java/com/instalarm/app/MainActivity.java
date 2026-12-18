@@ -66,6 +66,8 @@ public class MainActivity extends AppCompatActivity implements AlarmsAdapter.OnA
     private static final int REQUEST_RINGTONE_PICKER = 777;
     private static final int REQUEST_AUDIO_FILE_PICKER = 778;
     private static final int REQUEST_QUESTION_JSON_PICKER = 779;
+    private static final int REQUEST_RECORD_AUDIO_CAPTURE = 780;
+    private static final int REQUEST_MEDIA_PROJECTION_CAPTURE = 781;
     private static final int REQUEST_DEVICE_ADMIN = 888;
 
     // View containers
@@ -538,6 +540,53 @@ public class MainActivity extends AppCompatActivity implements AlarmsAdapter.OnA
                 AlarmReceiver.launchNextMission(this, -1L, "Test Coding Mission", soundUri, true, 5, "coding_3");
             });
         }
+
+        // Diagnostics: Audio Capture Test, Force RMS Mode, & Shareable Event Logger
+        View btnTestAudioCapture = findViewById(R.id.btnTestAudioCapture);
+        if (btnTestAudioCapture != null) {
+            btnTestAudioCapture.setOnClickListener(v -> {
+                if (MediaAudioMonitorService.isCaptureActive()) {
+                    MediaAudioMonitorService.stopMonitoring(this);
+                    updateCaptureDebugUi();
+                } else {
+                    startCaptureTestFlow();
+                }
+            });
+        }
+
+        SwitchMaterial switchForceRms = findViewById(R.id.switchForceRmsCapture);
+        if (switchForceRms != null) {
+            switchForceRms.setChecked(settingsPrefs.getBoolean("force_rms_capture_mode", false));
+            switchForceRms.setOnCheckedChangeListener((b, checked) ->
+                    settingsPrefs.edit().putBoolean("force_rms_capture_mode", checked).apply());
+        }
+
+        SwitchMaterial switchDebugLog = findViewById(R.id.switchDebugInstaLog);
+        if (switchDebugLog != null) {
+            switchDebugLog.setChecked(settingsPrefs.getBoolean("debug_insta_log", false));
+            switchDebugLog.setOnCheckedChangeListener((b, checked) -> {
+                settingsPrefs.edit().putBoolean("debug_insta_log", checked).apply();
+                if (checked && !isAccessibilityServiceEnabled(this, InstalarmAccessibilityService.class)) {
+                    Toast.makeText(this, "Enable Accessibility to record Instagram events", Toast.LENGTH_SHORT).show();
+                }
+            });
+        }
+
+        View btnShareLog = findViewById(R.id.btnShareInstaLog);
+        if (btnShareLog != null) {
+            btnShareLog.setOnClickListener(v -> shareDebugLogFile());
+        }
+
+        View btnClearLog = findViewById(R.id.btnClearInstaLog);
+        if (btnClearLog != null) {
+            btnClearLog.setOnClickListener(v -> {
+                InstalarmAccessibilityService.clearDebugLog(this);
+                Toast.makeText(this, "Debug log cleared", Toast.LENGTH_SHORT).show();
+            });
+        }
+
+        audioUiHandler.removeCallbacks(captureDebugTicker);
+        audioUiHandler.post(captureDebugTicker);
 
         // Test Native App Mission (inside Developer section - starts real alarm sound + HUD)
         findViewById(R.id.btnTestReelsMission).setOnClickListener(v -> {
@@ -2179,11 +2228,99 @@ public class MainActivity extends AppCompatActivity implements AlarmsAdapter.OnA
         } catch (Exception ignored) {}
     }
 
+    private final Runnable captureDebugTicker = new Runnable() {
+        @Override
+        public void run() {
+            updateCaptureDebugUi();
+            audioUiHandler.postDelayed(this, 500);
+        }
+    };
+
+    private void updateCaptureDebugUi() {
+        TextView tvCapStatus = findViewById(R.id.tvDebugCaptureStatus);
+        TextView btnCap = findViewById(R.id.btnTestAudioCapture);
+        if (tvCapStatus == null || btnCap == null) return;
+
+        if (MediaAudioMonitorService.isCaptureActive()) {
+            btnCap.setText("Stop");
+            float rms = MediaAudioMonitorService.getCurrentRms();
+            float maxRms = MediaAudioMonitorService.getMaxRms();
+            tvCapStatus.setText(String.format(Locale.US, "RMS %.3f • Max %.3f", rms, maxRms));
+            tvCapStatus.setTextColor(rms >= MediaAudioMonitorService.RMS_THRESHOLD ? 0xFF30D158 : 0xFFFF9F0A);
+        } else {
+            btnCap.setText("Start");
+            String err = MediaAudioMonitorService.getCaptureError();
+            if (!err.isEmpty()) {
+                tvCapStatus.setText(err);
+                tvCapStatus.setTextColor(0xFFFF453A);
+            } else {
+                tvCapStatus.setText("Idle");
+                tvCapStatus.setTextColor(0xFF8E8E93);
+            }
+        }
+    }
+
+    private void startCaptureTestFlow() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            Toast.makeText(this, "Requires Android 10 or higher", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.RECORD_AUDIO}, REQUEST_RECORD_AUDIO_CAPTURE);
+            return;
+        }
+        android.media.projection.MediaProjectionManager mpm =
+                (android.media.projection.MediaProjectionManager) getSystemService(Context.MEDIA_PROJECTION_SERVICE);
+        if (mpm != null) {
+            startActivityForResult(mpm.createScreenCaptureIntent(), REQUEST_MEDIA_PROJECTION_CAPTURE);
+        }
+    }
+
+    private void shareDebugLogFile() {
+        java.io.File logFile = InstalarmAccessibilityService.getDebugLogFile(this);
+        if (!logFile.exists() || logFile.length() == 0) {
+            Toast.makeText(this, "No logged Instagram events yet", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        try {
+            Uri uri = androidx.core.content.FileProvider.getUriForFile(
+                    this, getPackageName() + ".fileprovider", logFile);
+            Intent sendIntent = new Intent(Intent.ACTION_SEND);
+            sendIntent.setType("text/plain");
+            sendIntent.putExtra(Intent.EXTRA_SUBJECT, "InstaClock Instagram Debug Log");
+            sendIntent.putExtra(Intent.EXTRA_STREAM, uri);
+            sendIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(Intent.createChooser(sendIntent, "Share Debug Log"));
+        } catch (Exception e) {
+            Toast.makeText(this, "Failed to share log: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQUEST_RECORD_AUDIO_CAPTURE) {
+            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                startCaptureTestFlow();
+            } else {
+                Toast.makeText(this, "Microphone permission required by Android for AudioPlaybackCapture", Toast.LENGTH_SHORT).show();
+            }
+        }
+    }
+
     @Override
     protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
 
-        if (requestCode == REQUEST_AUDIO_FILE_PICKER && resultCode == RESULT_OK && data != null) {
+        if (requestCode == REQUEST_MEDIA_PROJECTION_CAPTURE) {
+            if (resultCode == RESULT_OK && data != null) {
+                MediaAudioMonitorService.startWithConsent(this, resultCode, data);
+                Toast.makeText(this, "Media audio capture started", Toast.LENGTH_SHORT).show();
+                updateCaptureDebugUi();
+            } else {
+                Toast.makeText(this, "Media projection cancelled", Toast.LENGTH_SHORT).show();
+            }
+        } else if (requestCode == REQUEST_AUDIO_FILE_PICKER && resultCode == RESULT_OK && data != null) {
             Uri uri = data.getData();
             if (uri != null) {
                 cacheAndSelectAudioFile(uri);
@@ -2384,6 +2521,7 @@ public class MainActivity extends AppCompatActivity implements AlarmsAdapter.OnA
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        audioUiHandler.removeCallbacks(captureDebugTicker);
         stopSoundPreview();
     }
 
