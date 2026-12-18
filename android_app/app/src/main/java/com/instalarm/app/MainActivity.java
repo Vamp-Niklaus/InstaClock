@@ -519,13 +519,13 @@ public class MainActivity extends AppCompatActivity implements AlarmsAdapter.OnA
     private void showBackendUrlDialog() {
         EditText input = new EditText(this);
         input.setText(BackendSyncManager.getBackendUrl(this));
-        input.setHint("http://localhost:3000");
+        input.setHint("https://instaclock-backend.onrender.com");
         input.setPadding(48, 32, 48, 24);
         input.setSingleLine(true);
 
         new AlertDialog.Builder(this)
                 .setTitle("Backend Server URL")
-                .setMessage("Use http://localhost:3000 with USB (adb reverse tcp:3000 tcp:3000), or your hosted backend URL.")
+                .setMessage("Default is https://instaclock-backend.onrender.com. Override only if self-hosting.")
                 .setView(input)
                 .setPositiveButton("Save", (d, w) -> {
                     String val = input.getText().toString().trim();

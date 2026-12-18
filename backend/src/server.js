@@ -1,5 +1,6 @@
 require('dotenv').config();
 const crypto = require('crypto');
+const path = require('path');
 const express = require('express');
 const cors = require('cors');
 const jwt = require('jsonwebtoken');
@@ -11,6 +12,7 @@ const { importQuestionsList, seedIfEmpty } = require('./importer');
 const app = express();
 app.use(cors());
 app.use(express.json({ limit: '10mb' }));
+app.use(express.static(path.join(__dirname, '..', 'public')));
 
 const PORT = Number(process.env.PORT || 3000);
 const JWT_SECRET = process.env.JWT_SECRET || 'instaclock-dev-secret-change-me';
@@ -48,6 +50,49 @@ function authMiddleware(req, res, next) {
     return res.status(401).json({ error: 'Invalid or expired token' });
   }
 }
+
+const GITHUB_RELEASES_LATEST = 'https://github.com/Vamp-Niklaus/InstaClock/releases/latest';
+let cachedRelease = null;
+let cachedReleaseAt = 0;
+
+async function resolveLatestRelease() {
+  const now = Date.now();
+  if (cachedRelease && now - cachedReleaseAt < 5 * 60 * 1000) {
+    return cachedRelease;
+  }
+  try {
+    const resp = await fetch(GITHUB_RELEASES_LATEST, { redirect: 'manual' });
+    const location = resp.headers.get('location') || '';
+    const match = location.match(/\/releases\/tag\/([^/?#]+)/);
+    if (match && match[1]) {
+      const tag = match[1];
+      cachedRelease = {
+        tag,
+        releaseUrl: `https://github.com/Vamp-Niklaus/InstaClock/releases/tag/${tag}`,
+        apkUrl: `https://github.com/Vamp-Niklaus/InstaClock/releases/download/${tag}/InstaClock-${tag}.apk`,
+      };
+      cachedReleaseAt = now;
+      return cachedRelease;
+    }
+  } catch (err) {
+    console.warn('Could not resolve latest GitHub release:', err.message);
+  }
+  return cachedRelease || {
+    tag: null,
+    releaseUrl: GITHUB_RELEASES_LATEST,
+    apkUrl: GITHUB_RELEASES_LATEST,
+  };
+}
+
+app.get('/api/latest-release', async (req, res) => {
+  const info = await resolveLatestRelease();
+  res.json(info);
+});
+
+app.get('/download/latest', async (req, res) => {
+  const info = await resolveLatestRelease();
+  res.redirect(info.apkUrl || GITHUB_RELEASES_LATEST);
+});
 
 app.get('/health', async (req, res) => {
   const dbReady = mongoose.connection.readyState === 1;

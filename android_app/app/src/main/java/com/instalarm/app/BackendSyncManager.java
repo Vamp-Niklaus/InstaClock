@@ -33,7 +33,7 @@ public class BackendSyncManager {
     private static final String KEY_AUTH_TOKEN = "auth_token";
     private static final String KEY_USER_EMAIL = "user_email";
     private static final String KEY_USER_NAME = "user_name";
-    private static final String DEFAULT_BACKEND_URL = "http://localhost:3000";
+    private static final String DEFAULT_BACKEND_URL = "https://instaclock-backend.onrender.com";
 
     public interface SyncCallback {
         void onComplete(boolean success, String message);
