@@ -356,12 +356,13 @@ app.post('/api/sync', authMiddleware, async (req, res) => {
 
 async function start() {
   const mongoUri = process.env.MONGODB_URI;
+  const mongoDbName = (process.env.MONGODB_DB_NAME || 'instaclock').trim();
   if (!mongoUri) {
     console.error('MONGODB_URI is required. Copy backend/.env.example to backend/.env and set your MongoDB URI.');
     process.exit(1);
   }
-  await mongoose.connect(mongoUri);
-  console.log('Connected to MongoDB.');
+  await mongoose.connect(mongoUri, { dbName: mongoDbName });
+  console.log(`Connected to MongoDB (db: ${mongoDbName}).`);
   await seedIfEmpty(Question);
   app.listen(PORT, () => {
     console.log(`InstaClock backend listening on http://localhost:${PORT}`);

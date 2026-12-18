@@ -6,6 +6,7 @@ const { findMasterJsonPath, importQuestionsList } = require('./importer');
 
 async function run() {
   const mongoUri = process.env.MONGODB_URI;
+  const mongoDbName = (process.env.MONGODB_DB_NAME || 'instaclock').trim();
   if (!mongoUri) {
     console.error('Missing MONGODB_URI in backend/.env');
     process.exit(1);
@@ -16,7 +17,7 @@ async function run() {
     process.exit(1);
   }
 
-  await mongoose.connect(mongoUri);
+  await mongoose.connect(mongoUri, { dbName: mongoDbName });
   const raw = JSON.parse(fs.readFileSync(filePath, 'utf8'));
   const questions = Array.isArray(raw) ? raw : raw.questions || [];
   const res = await importQuestionsList(Question, questions);
